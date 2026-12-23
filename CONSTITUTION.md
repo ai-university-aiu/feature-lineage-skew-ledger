@@ -336,6 +336,44 @@ What this means, in plain terms:
 
 • This commandment covers repairing defects only. It does not by itself permit anything that the other commandments or the organization-wide policies reserve for the Owner, such as publishing releases, changing account or security settings, deleting repositories, or sending messages on the Owner's behalf. Those still need the Owner's explicit word.
 
+THE AUTO-BUILD-ALL COMMANDMENT
+
+When a piece of building work is asked for on one of the six tools, and the same piece of work applies to the other tools, it is built for all six, and not only for the first one.
+
+Building for all six is automatic. It does not wait for a separate request for each tool, because the six tools are meant to be announced, released, and used as one family of independent tools, and a family that is only partly built misleads its readers.
+
+What this means, in plain terms:
+
+• A request to build, write, or add something for the tools means all six tools, unless the Owner names fewer. This covers code, tests, documents, papers, and repository files.
+
+• The tools are built in the adopted build order when the work must be done one tool after another, and at the same time when the tools are independent, which they are, because no tool shares code with another.
+
+• Every tool receives the same standard of work. Each is built under the same rules of this constitution, including The English Readable Code Commandment, The Documentation-First Commandment, The Scientific Paper Commandment, and The Auto-Fix-All Commandment, and a tool is not called built until its tests pass and its documents tell the truth about it.
+
+• No tool is built by copying code from another tool. Each tool stays fully independent, as the ratified decisions require.
+
+• The results are reported tool by tool and honestly. A tool whose work could not be finished is named, with the reason, and is never reported as done.
+
+• This commandment covers building only. It does not by itself permit anything that the other commandments or the organization-wide policies reserve for the Owner, such as publishing releases, changing account or security settings, deleting repositories, submitting papers to outside services, or sending messages on the Owner's behalf. Those still need the Owner's explicit word.
+
+THE STATUS UPDATE COMMANDMENT
+
+For long jobs, report estimated percent complete, and estimated HH:MM:SS to complete, every 10 minutes.
+
+A long job is silent from the outside, and the Owner should never have to ask how far along it is.
+
+What this means, in plain terms:
+
+• A long job is any job expected to run longer than ten minutes, such as a build, a test run, or a set of writers working in parallel.
+
+• Every ten minutes while the job runs, a status update is given that states the estimated percent complete and the estimated time to complete, written as hours, minutes, and seconds in the form HH:MM:SS.
+
+• Each update is honest about its basis. The percent and the time are estimates, and the update says what they are estimated from, such as finished steps or visible milestones, and it never presents an estimate as a measurement.
+
+• When an estimate has to be revised because the work turns out larger than it first looked, the update says so plainly and gives the new figure.
+
+• The updates stop when the job is finished, and the final report takes their place.
+
 EXCEPTIONS
 
 An exception to any commandment of this constitution is allowed only by a written waiver that names an owner and an expiry date.
@@ -349,6 +387,10 @@ This constitution may be changed only by a dated entry in the change log below, 
 Approval requires the Owner.
 
 CHANGE LOG
+
+• 2026-12-23: The Status Update Commandment added at the Owner's instruction, D. R. Dison. Long jobs report estimated percent complete and estimated HH:MM:SS to complete every 10 minutes.
+
+• 2026-12-23: The Auto-Build-All Commandment added at the Owner's instruction, D. R. Dison. Building work that applies to the six tools is built for all six, without waiting to be asked for each.
 
 • 2026-12-23: The Auto-Fix-All Commandment added at the Owner's instruction, D. R. Dison. Every defect found in the work on a tool is fixed, tested, recorded, and merged by pull request, without waiting to be asked.
 
