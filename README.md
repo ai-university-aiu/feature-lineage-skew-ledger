@@ -63,6 +63,7 @@ Exit codes: `0` success, `1` a finding or failed gate, `2` input or configuratio
 | [Refinement](docs/5_Refinement_v2.txt) | what was measured, decided, and found by the tests |
 | [Completion](docs/6_Completion_v2.txt) | the honest status report and compatibility matrix |
 | [Demonstration](docs/7_Demonstration_v2.txt) | the real commands run and their results |
+| [Announcing paper](paper/feature_lineage_skew_ledger_paper_v1.txt) | the scientific paper that announces version 0.1.0, with measured results and limits |
 
 ## How it is built
 
