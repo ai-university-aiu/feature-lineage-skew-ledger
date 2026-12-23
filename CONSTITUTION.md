@@ -314,6 +314,28 @@ What this means, in plain terms:
 
 • This commandment governs the six repositories of this constitution. It does not by itself change any other ai-university-aiu repository.
 
+THE AUTO-FIX-ALL COMMANDMENT
+
+When work on any of the six tools turns up a defect, an inconsistency, a failing check, or a loose end that belongs to that work, all of it is fixed, and not only the one item that was first noticed.
+
+Fixing is automatic. It does not wait for a separate request, because a known flaw left in place is a flaw the reader of the tool will meet later.
+
+What this means, in plain terms:
+
+• Every defect found while doing the work is fixed in the same stretch of work, including the small ones such as style warnings, stale numbers in documents, and disagreements between two commands.
+
+• Every fix follows the rules of this constitution. It is made on a feature branch, goes through a pull request, and is squash-merged, and it is never pushed directly to the main branch.
+
+• Every fix is tested. A defect that was found is first captured as a test or a conformance case that fails, and then repaired until the test passes, so the same defect cannot quietly return.
+
+• Every fix is recorded. The affected documents, the README.md, and the paper are updated in the same change so that they describe what the tool really does, and a measured number is replaced by the new measured number.
+
+• A fix never hides a problem. If something cannot be fixed within the work at hand, it is not dropped silently. It is named in the Completion document as not fixed, with the reason.
+
+• A fix stays inside its own tool. It never reaches into another tool, because the six tools are independent.
+
+• This commandment covers repairing defects only. It does not by itself permit anything that the other commandments or the organization-wide policies reserve for the Owner, such as publishing releases, changing account or security settings, deleting repositories, or sending messages on the Owner's behalf. Those still need the Owner's explicit word.
+
 EXCEPTIONS
 
 An exception to any commandment of this constitution is allowed only by a written waiver that names an owner and an expiry date.
@@ -327,6 +349,8 @@ This constitution may be changed only by a dated entry in the change log below, 
 Approval requires the Owner.
 
 CHANGE LOG
+
+• 2026-12-23: The Auto-Fix-All Commandment added at the Owner's instruction, D. R. Dison. Every defect found in the work on a tool is fixed, tested, recorded, and merged by pull request, without waiting to be asked.
 
 • 2026-12-23: The Portability Commandment proposed, then ratified by the Owner, D. R. Dison, under that name.
 
