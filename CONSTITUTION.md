@@ -252,7 +252,21 @@ These decisions were made by the Owner on 2026-12-23, before the build begins.
 
 • Paper venue: each paper is published as an arXiv preprint and on the ai-university-aiu site.
 
-• Build order: set by dependency order after the Specification files exist, because those files show which tool depends on which. All forty-two documentation files exist before any repository is created.
+• Build order: the Specification files show that the six tools have no hard dependencies and are linked only by optional file formats, so the order below was adopted by the Owner on 2026-12-23. The first tool built sets the pattern that the others copy, because the tools share no library.
+
+◦ operation-fingerprint first, because it is the only tool whose output the others can optionally use, and because it sets the pattern.
+
+◦ canonical-transform-atlas second, as the simplest self-contained catalog.
+
+◦ artifact-boundary-map third, as a static file checker with no stored state.
+
+◦ transform-parity-graph fourth, so that it can use real fingerprints in its optional input.
+
+◦ feature-lineage-skew-ledger fifth, which adds append-only storage across the four platforms.
+
+◦ skew-guard-graph last, as the largest tool, which benefits most from the earlier five.
+
+◦ All forty-two documentation files were written before any repository was created, as The Documentation-First Commandment requires.
 
 THE WHOLE-WORD COMMANDMENT
 
@@ -323,6 +337,8 @@ CHANGE LOG
 • 2026-12-23: Rust translation rules added to the specification, and the governing file is now English_Readable_Code_v9.txt.
 
 • 2026-12-23: Rust translations added for all composite operations and Rust crate mappings for all library operations, and the governing file is now English_Readable_Code_v10.txt.
+
+• 2026-12-23: Build order adopted at the Owner's instruction, D. R. Dison, and recorded in the Ratified Decisions: operation-fingerprint, canonical-transform-atlas, artifact-boundary-map, transform-parity-graph, feature-lineage-skew-ledger, skew-guard-graph.
 
 • 2026-12-23: The Founder's-Name-And-Link Commandment added at the Owner's instruction, D. R. Dison. Every public GitHub entry carries the exact Founder line.
 
