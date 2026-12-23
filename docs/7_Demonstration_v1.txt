@@ -1,0 +1,137 @@
+7_Demonstration_v1.txt
+Repository: feature-lineage-skew-ledger - Version 1 - 2026-12-23
+
+STATUS OF THIS DOCUMENT
+
+Everything in this Demonstration is a plan, and nothing in it has been done, run, or shown yet, because the tool has not been built.
+
+A demonstration (a showing of what a finished system can actually do, so that a viewer can judge it without reading the code) is the phase of the method that supplies the proof of the promise, and it will be measured against the success measures in the Definition.
+
+THE STORY TOLD TO THE WORLD
+
+The planned story is that a model's history of preprocessing is usually kept where anyone can quietly change it, and that the Feature Lineage Skew Ledger makes that history a record that cannot be altered without everyone being able to tell.
+
+The demonstration will show one small team, one laptop, and three clouds, all giving the same answers from the same inputs.
+
+The central claim to be shown is that a model with missing evidence is stopped, a model with complete evidence passes, and any tampering is found.
+
+The kind of demonstration chosen is a Proof of Concept (a small, focused build that proves a doubted capability is real), because the doubted capability is tamper-evident, platform-neutral history.
+
+THE SAMPLE DATA
+
+The sample uses a synthetic feature set, which means invented data that stands for no real customer, with the features user_age, account_tenure_months, and plan_type, and a model named churn_v4.
+
+The sample includes a feature manifest with three features and their transform hashes, a TensorFlow Data Validation statistics file, and an Evidently report, and a neutral JavaScript Object Notation (JSON) statistics file that gives the same measurements.
+
+The sample includes a second feature manifest in which user_age moves to a new version with a changed transform hash and a different commit hash.
+
+The sample includes a monitoring statistics file in which user_age shows a breach for one production week.
+
+Everything is published with the demonstration so that a skeptic can run it again, and the expected output hashes are published beside it.
+
+SCENARIO ON AN ORDINARY COMPUTER WITH OPEN SOFTWARE
+
+The viewer starts with a clean laptop, no cloud account, and a downloaded program file.
+
+The planned steps are initialize a local ledger, record the first manifest with its statistics, create a checkpoint, and query user_age.
+
+The expected result of the query in words is one entry for user_age with its version, commit hash, transform hash, and one baseline skew record whose verdict is pass.
+
+The planned audit of churn_v4 with the signoff requirement is expected to block, and to name the missing pre_production signoff.
+
+The planned recording of a pre_production signoff followed by a second audit is expected to allow, with exit code zero.
+
+SCENARIO OF TAMPER DETECTION
+
+The viewer opens a stored record file in a text editor and changes one digit of a value, then runs verify_chain.
+
+The expected result is exit code one and a report that names the changed record and says its content no longer matches its identifier.
+
+The viewer then deletes the newest record file and runs verify_chain again.
+
+The expected result is exit code one with the finding chain_truncated, because the checkpoint expected the record.
+
+The viewer restores both files and runs verify_chain, and the expected result is exit code zero.
+
+SCENARIO OF THE GATE AND THE WAIVER
+
+The planned sample removes the baseline skew record of plan_type, and the audit of churn_v4 is expected to block with the finding missing_baseline_skew_record.
+
+A waiver is recorded with a named reviewer, a rationale, and an expiry five days away, and the next audit is expected to allow and to list the finding as waived.
+
+The audit is then run with --as-of set after the expiry, and the expected result is a block with the finding waiver_expired.
+
+SCENARIO OF DRIFT HISTORY CORRELATION
+
+The second manifest is recorded, and a regression event for churn_v4 is given for three days after the new user_age version.
+
+The expected report lists the user_age transition first, with both versions, the commit hash, the changed transform hash, and the breach count.
+
+The expected report carries the caution that the list holds candidates and not proven causes.
+
+SCENARIO ON GOOGLE CLOUD PLATFORM
+
+The planned ledger location is a gs:// bucket with a retention lock, the secret for the signing key comes from Google Secret Manager, and the program runs in a Cloud Build step.
+
+The viewer runs the same commands as on the laptop, and the expected output hashes equal the laptop hashes.
+
+Two writers are started at once, and the expected result is exactly one success and one chain_conflict retry that then succeeds at the next position.
+
+The publish_views command is planned to write read-only views into BigQuery, and the viewer queries them with ordinary SQL (Structured Query Language, a standard database query language).
+
+SCENARIO ON AMAZON WEB SERVICES
+
+The planned ledger location is an s3:// bucket with Object Lock, the secret comes from AWS Secrets Manager, and the program runs in a CodeBuild step.
+
+The same commands, the same sample, and the same expected output hashes are used.
+
+The attempt to delete a stored record is expected to be refused by Object Lock, and the viewer sees the refusal.
+
+The views are planned for Redshift.
+
+SCENARIO ON MICROSOFT AZURE
+
+The planned ledger location is an abfss:// container with immutable storage, the secret comes from Azure Key Vault, and the program runs in an Azure Pipelines step.
+
+The same commands, the same sample, and the same expected output hashes are used.
+
+The views are planned for Azure Synapse Analytics.
+
+SCENARIO OF A MANAGED POSTGRESQL AND THE SERVICE INTERFACE
+
+The planned ledger location is a PostgreSQL (an open source database) database, either a local one or a cloud-managed one, and the serve command runs the Representational State Transfer (REST) interface.
+
+A model registry hook is simulated by a small script that posts the audit request and refuses to register the model when the answer is block.
+
+SCENARIO OF A THIN LIBRARY
+
+A short Python program calls the Python library to record, audit, and print the findings, and the expected output equals the command-line output byte for byte.
+
+SUCCESS CHECKS AGAINST THE DEFINITION
+
+The Tamper Detection Measure is checked by the tamper scenario above, which must be found every time, on every platform shown.
+
+The Fail Closed Measure is checked by the gate scenario, in which every model missing a transform hash or a baseline must be blocked.
+
+The Identical Answer Measure is checked by comparing the output hashes of the laptop, Google Cloud Platform, Amazon Web Services, and Microsoft Azure runs, which must match.
+
+Each check will be reported as met or not met, and a check that was run on fewer platforms is reported as covering only those platforms.
+
+THE HONEST LIMITS
+
+The demonstration cannot show that a recorded transform hash is the truth, because the ledger records what it is given and proves only that the record was not altered afterward.
+
+The demonstration cannot show that a correlation is a cause, and it shows only ranked candidates.
+
+The demonstration will use synthetic data and small ledgers, so it will not prove the performance targets at one million records unless a separate benchmark is run and reported.
+
+The demonstration will name which platforms were actually used, and it will not claim the others.
+
+HOW A SKEPTIC REPRODUCES IT
+
+The sample files, the exact commands, and the expected output hashes will be published together.
+
+A script will run all scenarios on the open software path with no account and compare every output with its published hash.
+
+The cloud scenarios will come with the exact settings used, so that anyone with an account on that cloud can repeat them.
+

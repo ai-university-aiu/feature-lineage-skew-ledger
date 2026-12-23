@@ -1,0 +1,143 @@
+1_Definition_v1.txt
+Repository: feature-lineage-skew-ledger - Version 1 - 2026-12-23
+
+THE ESSENCE IN ONE SENTENCE
+
+The Feature Lineage Skew Ledger is an append-only ledger (a record book in which new records are only ever added at the end and old records are never changed or removed) that keeps a tamper-evident history of every version of every machine learning feature, together with every measurement of skew (a difference between the data a model learned from and the data it sees once it is in use).
+
+WHAT THIS DOCUMENT IS
+
+This is the Definition, which acts as the Vision Document (the short page that says what a thing is, what it is not, and why it deserves to exist) for the tool, and every later document must trace back to it.
+
+The tool is one of six independent tools in the same family, and it was first described in a short seed note that this Definition replaces as the statement of intent.
+
+WHAT IT IS
+
+It is a governance and audit registry (a trusted place where facts are recorded so that people can check them later) delivered as one program and one library written in Rust (a programming language prized for speed and memory safety).
+
+A feature (one named input value that a model reads, such as a customer's age) gets a ledger entry every time a new version of it is recorded.
+
+Each ledger entry names the feature, its semantic version (a three-part version label such as 2.1.0), the commit hash (the identifier of the exact code change in version control), the producer job (the scheduled program that made the feature), the consuming model, and the transform hash.
+
+The transform hash is a hash (a short fixed-length fingerprint computed from content, which changes completely if the content changes at all) of the preprocessing transform that made the feature, and the ledger stores it as an opaque text value.
+
+Every record is content-addressed (named by the hash of its own content), so a record cannot be altered without its name changing.
+
+Records are linked into hash chains (sequences in which each record carries the hash of the record before it), so changing any old record breaks every link after it.
+
+Skew records hold measured train-versus-serve differences, each with a metric, a baseline value, an observed value, a threshold, and a verdict (the result, either pass or breach).
+
+Approval signoffs hold who reviewed a model or a feature, in what role, for which purpose, why, and until when.
+
+The Audit Completeness Gate (a gate is a check that must pass before work may continue) blocks a model from being registered if any of its input features lacks a transform hash or a baseline skew record.
+
+Drift History Correlation links a drop in production accuracy back to the exact commit hash and feature version change that came just before it, and it presents these links as candidates and never as proven causes.
+
+It runs the same way on ordinary computers with open source software and no cloud account, and on Google Cloud Platform (GCP), Amazon Web Services (AWS), and Microsoft Azure.
+
+WHAT IT IS NOT
+
+It is not a feature store (a database that serves feature values to models while they run), and it never holds feature values or training data.
+
+It is not a drift detector, because it does not compute distribution distances from raw data, and it only records measurements made by other tools and compares each recorded observed value with its recorded threshold to set the verdict.
+
+It is not an alerting system, because it does not page people or halt deployments, and it returns an answer that a pipeline or a model registry acts upon.
+
+It does not inspect Python abstract syntax trees (the tree form of program code) and it does not modify serving graphs.
+
+It does not run extract-transform-load jobs (programs that move and reshape data) and it does not serve predictions.
+
+It is not a user directory, because reviewer names are plain text and logging in is handled by the platform around the tool.
+
+It has no command that edits or deletes a record, and correcting a mistake is done by appending a new record that refers to the old one.
+
+It is not tied to TensorFlow or to any one cloud, and TensorFlow-centered inputs are supported as inputs and never as a requirement.
+
+GUIDING PRINCIPLES
+
+The Append Only Never Edit Principle says that history is only ever extended, and any proposed feature that needs an edit or a delete is refused.
+
+The Evidence Before Opinion Principle says that the ledger records what was measured and signed, and it never guesses what happened.
+
+The Fail Closed On Missing Evidence Principle says that when a transform hash, a baseline, or a signoff is absent, the gate blocks, and silence is never read as permission.
+
+The Same Answer Everywhere Principle says that the same input produces byte-for-byte the same output on every platform, which is what makes an audit trustworthy.
+
+The Open Formats And Open Source First Principle says that everything written for people or other tools uses open formats, and the full feature set runs with open software alone.
+
+The Stand Alone Principle says that the tool shares no code with its sibling tools and works with no other tool present.
+
+The Honest About Uncertainty Principle says that correlations are labeled as candidates, and that tested platforms and untested platforms are reported separately.
+
+WHO IT IS FOR AND THE PROBLEM IT SOLVES
+
+Machine learning engineers use it to record what they shipped and to prove a feature was built the way they said.
+
+Release managers and model registries use it as a yes-or-no gate before a model goes to production.
+
+Model risk reviewers and auditors use it to read a tamper-evident history and export evidence bundles for regulators.
+
+Data platform owners use it to see which feature version change lines up with a bad week for a model.
+
+The problem is that preprocessing history is usually kept in places that people can edit, such as wiki pages, ordinary tables, and chat messages.
+
+Without a trustworthy record, nobody can say which transform produced a model, whether a feature was quietly rebuilt after the fact, or whether skew was checked and approved before release.
+
+SUCCESS MEASURES
+
+The Tamper Detection Measure is met when changing, removing, or inserting any single record in a test ledger is always found by the chain verification command, on every supported platform.
+
+The Fail Closed Measure is met when every test model that is missing a transform hash or a baseline skew record is blocked, with no exceptions in the conformance suite (a fixed set of example inputs and expected outputs).
+
+The Identical Answer Measure is met when the conformance suite gives byte-identical output for the same input on local files, Google Cloud Platform, Amazon Web Services, and Microsoft Azure.
+
+THE BOLD DEFINING DECISIONS
+
+The ledger is built from content-addressed records in hash chains, and the rejected alternatives are an ordinary database table guarded by audit triggers, which an administrator can still edit, and a blockchain, which is heavy and needs a network of peers.
+
+The ledger records measurements made elsewhere rather than computing them, and the rejected alternative is a built-in statistics engine, which would turn a small registry into a second drift detector that must be kept in step with the first.
+
+The storage is reached through adapters (thin pieces of code that translate between the tool's stable interface and one platform's services), and the rejected alternative is committing to one database.
+
+The core is written in Rust, chosen by the Owner over Go, Python, and PrologAI, and it ships as one self-contained program file.
+
+THE CONCEPTUAL OWNER
+
+The conceptual owner is the Owner of the organization, D. R. Dison, who approves any change to this Definition and guards its integrity.
+
+THE DEFINITION REFLECTION
+
+This concept was chosen over a neighboring one, a general lineage catalog, because a catalog answers where data came from, while the ledger answers whether the history of how it was made can be trusted.
+
+The bet is that a small, strict, append-only record with a hard gate is worth more to an auditor than a large, flexible one.
+
+The concept would be proven wrong if teams find that signed, hash-chained records do not change how they decide to release a model, or if the chain cannot be kept intact under real concurrent use.
+
+What is deliberately not built is anything that decides whether a model is good, and the ledger only decides whether the evidence about it is complete and unaltered.
+
+THE WICKED PROBLEM NOTE
+
+A wicked problem (a messy problem that cannot be fully understood until building begins) sits in the middle of this tool, because what counts as enough evidence differs between teams, and the audit policy format is where the concept is most likely to shift.
+
+HOW THE TOOL STANDS ALONE
+
+The tool has no shared library with any sibling tool, and every common idea, such as content addressing, is written separately inside this repository.
+
+The seed note says that fingerprint manifests from a sibling tool may feed the ledger, and the ledger treats the transform hash in any such manifest as plain text copied into its own feature manifest.
+
+The ledger needs nothing from the sibling tools to record, query, audit, verify, or export.
+
+THE VISION
+
+A model is never released on the strength of someone's memory of how its features were prepared, because the record is a ledger that anyone can verify with one command.
+
+An auditor who receives an exported bundle can check every record and every link on a laptop, offline, with no account anywhere.
+
+A team that lives on any one of the three big clouds, or on none, gets the identical ledger and the identical answers.
+
+DEFINITION CHANGE LOG
+
+2026-12-23 - This is the first version of the Definition, so there is no earlier version, and no change has been made to any earlier concept.
+
+Future changes follow the DSPARCD procedure titled Changing The Definition On Purpose, with a dated entry here, approval by the conceptual owner, a re-check of every requirement, and notice to everyone building the tool.
+
