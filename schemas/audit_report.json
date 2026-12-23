@@ -1,0 +1,90 @@
+{
+  "$id": "https://github.com/ai-university-aiu/feature-lineage-skew-ledger/schemas/audit_report.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": true,
+  "description": "The answer of the Audit Completeness Gate.",
+  "properties": {
+    "as_of": {
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+      "type": "string"
+    },
+    "findings": {
+      "items": {
+        "additionalProperties": true,
+        "description": "One audit finding.",
+        "properties": {
+          "entry_identifier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "feature_identifier": {
+            "type": "string"
+          },
+          "finding_type": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "blocker",
+              "warning",
+              "waived"
+            ]
+          },
+          "waiver_identifier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "finding_type",
+          "severity",
+          "message",
+          "feature_identifier",
+          "entry_identifier",
+          "waiver_identifier"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "input_features": {
+      "items": {
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "model_identifier": {
+      "type": "string"
+    },
+    "verdict": {
+      "enum": [
+        "allow",
+        "block"
+      ]
+    }
+  },
+  "required": [
+    "model_identifier",
+    "as_of",
+    "verdict",
+    "findings",
+    "input_features"
+  ],
+  "title": "audit_report",
+  "type": "object"
+}

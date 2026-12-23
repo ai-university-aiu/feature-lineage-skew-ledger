@@ -1,0 +1,82 @@
+{
+ "description": "A bundle verifies offline and a changed file is named.",
+ "steps": [
+  {
+   "args": [
+    "initialize",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-23T09:00:00Z"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "record",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-23T10:00:00Z",
+    "--feature-manifest",
+    "inputs/manifest_v1.json",
+    "--stats",
+    "inputs/statistics_neutral.json",
+    "--consumer-model-identifier",
+    "churn_v4"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "create_checkpoint",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-23T11:00:00Z"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "export_bundle",
+    "--ledger",
+    "{ledger}",
+    "--out",
+    "{scratch}/bundle",
+    "--format",
+    "both"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "verify_bundle",
+    "--bundle",
+    "{scratch}/bundle"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "edit": {
+    "file": "{scratch}/bundle/entries.json",
+    "find": "user_age",
+    "replace": "user_agf"
+   }
+  },
+  {
+   "args": [
+    "verify_bundle",
+    "--bundle",
+    "{scratch}/bundle"
+   ],
+   "exit": 1,
+   "compare_output": true
+  }
+ ]
+}

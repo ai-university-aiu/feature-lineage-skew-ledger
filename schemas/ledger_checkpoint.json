@@ -1,0 +1,104 @@
+{
+  "$id": "https://github.com/ai-university-aiu/feature-lineage-skew-ledger/schemas/ledger_checkpoint.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": true,
+  "description": "The head of every chain at one moment; a sequence_number field was added to the Specification fields so checkpoints can be chained.",
+  "properties": {
+    "chain_heads": {
+      "items": {
+        "additionalProperties": true,
+        "description": "One chain head.",
+        "properties": {
+          "chain_family": {
+            "enum": [
+              "ledger_entry",
+              "skew_record",
+              "approval_signoff"
+            ]
+          },
+          "chain_key": {
+            "type": "string"
+          },
+          "head_identifier": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "record_count": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "chain_family",
+          "chain_key",
+          "head_identifier",
+          "record_count"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "checkpoint_identifier": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "created_at": {
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+      "type": "string"
+    },
+    "previous_checkpoint_identifier": {
+      "anyOf": [
+        {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "schema_version": {
+      "type": "string"
+    },
+    "sequence_number": {
+      "minimum": 1,
+      "type": "integer"
+    },
+    "signature": {
+      "anyOf": [
+        {
+          "properties": {
+            "signature_value": {
+              "type": "string"
+            },
+            "signer_public_key": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "signer_public_key",
+            "signature_value"
+          ],
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "total_record_count": {
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "checkpoint_identifier",
+    "previous_checkpoint_identifier",
+    "sequence_number",
+    "created_at",
+    "chain_heads",
+    "total_record_count"
+  ],
+  "title": "ledger_checkpoint",
+  "type": "object"
+}

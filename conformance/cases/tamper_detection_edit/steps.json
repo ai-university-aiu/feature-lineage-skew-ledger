@@ -1,0 +1,82 @@
+{
+ "description": "Changing one character of a stored record is found and named.",
+ "steps": [
+  {
+   "args": [
+    "initialize",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-23T09:00:00Z"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "record",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-23T10:00:00Z",
+    "--feature-manifest",
+    "inputs/manifest_v1.json",
+    "--stats",
+    "inputs/statistics_neutral.json",
+    "--consumer-model-identifier",
+    "churn_v4"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "create_checkpoint",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-23T11:00:00Z"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "verify_chain",
+    "--ledger",
+    "{ledger}"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "edit": {
+    "file": "{ledger}/records/ledger_entry/user_age/000000000001.json",
+    "find": "nightly_features",
+    "replace": "nightly_featurez"
+   }
+  },
+  {
+   "args": [
+    "verify_chain",
+    "--ledger",
+    "{ledger}"
+   ],
+   "exit": 1,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "audit",
+    "--ledger",
+    "{ledger}",
+    "--model-identifier",
+    "churn_v4",
+    "--as-of",
+    "2026-12-23T12:00:00Z"
+   ],
+   "exit": 1,
+   "compare_output": true
+  }
+ ]
+}

@@ -1,0 +1,37 @@
+{
+  "$id": "https://github.com/ai-university-aiu/feature-lineage-skew-ledger/schemas/audit_policy.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": true,
+  "description": "What counts as enough evidence; missing fields take defaults.",
+  "properties": {
+    "lookback_days_default": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "maximum_waiver_days": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "metric_thresholds": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "type": "object"
+    },
+    "require_signature": {
+      "type": "boolean"
+    },
+    "required_scopes": {
+      "items": {
+        "enum": [
+          "pre_training",
+          "pre_production"
+        ]
+      },
+      "type": "array"
+    }
+  },
+  "required": [],
+  "title": "audit_policy",
+  "type": "object"
+}

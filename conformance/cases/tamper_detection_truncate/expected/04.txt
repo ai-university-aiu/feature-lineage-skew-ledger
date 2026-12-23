@@ -1,0 +1,1 @@
+{"chains_checked":7,"problems":[{"chain_family":"skew_record","chain_key":"plan_type","message":"the checkpoint expected a record that is no longer there","problem_type":"chain_truncated","record_identifier":"sha256:96d744ea0b8796e89b6f0a2f6dd21960d0d3eb4e17a5915ae9b842818d4a9998","sequence_number":1}],"records_checked":7,"verdict":"fail"}

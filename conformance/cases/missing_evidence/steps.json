@@ -1,0 +1,121 @@
+{
+ "description": "Every model missing evidence is blocked and every bad input exits two.",
+ "steps": [
+  {
+   "args": [
+    "initialize",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-23T09:00:00Z"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "record",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-23T10:00:00Z",
+    "--feature-manifest",
+    "inputs/manifest_v1.json",
+    "--stats",
+    "inputs/statistics_partial.json",
+    "--consumer-model-identifier",
+    "churn_v4"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "audit",
+    "--ledger",
+    "{ledger}",
+    "--model-identifier",
+    "churn_v4",
+    "--as-of",
+    "2026-12-23T12:00:00Z"
+   ],
+   "exit": 1,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "audit",
+    "--ledger",
+    "{ledger}",
+    "--model-identifier",
+    "churn_v4",
+    "--as-of",
+    "2026-12-23T12:00:00Z",
+    "--format",
+    "table"
+   ],
+   "exit": 1,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "record",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-23T10:05:00Z",
+    "--feature-manifest",
+    "inputs/manifest_bad_hash.json",
+    "--consumer-model-identifier",
+    "churn_v4"
+   ],
+   "exit": 2,
+   "compare_output": false
+  },
+  {
+   "args": [
+    "record",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-23T10:06:00Z",
+    "--feature-manifest",
+    "inputs/manifest_v1.json",
+    "--stats",
+    "inputs/statistics_no_threshold.json",
+    "--consumer-model-identifier",
+    "churn_v4"
+   ],
+   "exit": 2,
+   "compare_output": false
+  },
+  {
+   "args": [
+    "audit",
+    "--ledger",
+    "{ledger}",
+    "--model-identifier",
+    "unknown_model",
+    "--as-of",
+    "2026-12-23T12:00:00Z"
+   ],
+   "exit": 1,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "audit",
+    "--ledger",
+    "{ledger}",
+    "--model-identifier",
+    "churn_v4",
+    "--inputs",
+    "inputs/inputs_plan.json",
+    "--as-of",
+    "2026-12-23T12:00:00Z"
+   ],
+   "exit": 1,
+   "compare_output": true
+  }
+ ]
+}

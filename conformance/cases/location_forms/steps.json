@@ -1,0 +1,82 @@
+{
+ "description": "Every location form is accepted by name, and adapters that are not built say so with exit three.",
+ "steps": [
+  {
+   "args": [
+    "verify_chain",
+    "--ledger",
+    "gs://example-bucket/ledger"
+   ],
+   "exit": 3,
+   "compare_output": false
+  },
+  {
+   "args": [
+    "verify_chain",
+    "--ledger",
+    "s3://example-bucket/ledger"
+   ],
+   "exit": 3,
+   "compare_output": false
+  },
+  {
+   "args": [
+    "verify_chain",
+    "--ledger",
+    "abfss://container@example.dfs.core.windows.net/ledger"
+   ],
+   "exit": 3,
+   "compare_output": false
+  },
+  {
+   "args": [
+    "verify_chain",
+    "--ledger",
+    "postgresql://localhost/ledger"
+   ],
+   "exit": 3,
+   "compare_output": false
+  },
+  {
+   "args": [
+    "verify_chain",
+    "--ledger",
+    "{scratch}/no_ledger_here"
+   ],
+   "exit": 3,
+   "compare_output": false
+  },
+  {
+   "args": [
+    "show_schema",
+    "ledger_entry"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "show_schema",
+    "no_such_schema"
+   ],
+   "exit": 2,
+   "compare_output": false
+  },
+  {
+   "args": [
+    "frobnicate"
+   ],
+   "exit": 2,
+   "compare_output": false
+  },
+  {
+   "args": [
+    "serve",
+    "--ledger",
+    "x"
+   ],
+   "exit": 2,
+   "compare_output": false
+  }
+ ]
+}

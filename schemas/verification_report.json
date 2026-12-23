@@ -1,0 +1,44 @@
+{
+  "$id": "https://github.com/ai-university-aiu/feature-lineage-skew-ledger/schemas/verification_report.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": true,
+  "description": "The result of verify_chain or verify_bundle.",
+  "properties": {
+    "chains_checked": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "problems": {
+      "items": {
+        "required": [
+          "problem_type",
+          "chain_family",
+          "chain_key",
+          "sequence_number",
+          "record_identifier",
+          "message"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "records_checked": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "verdict": {
+      "enum": [
+        "pass",
+        "fail"
+      ]
+    }
+  },
+  "required": [
+    "verdict",
+    "chains_checked",
+    "records_checked",
+    "problems"
+  ],
+  "title": "verification_report",
+  "type": "object"
+}

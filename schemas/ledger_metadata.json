@@ -1,0 +1,39 @@
+{
+  "$id": "https://github.com/ai-university-aiu/feature-lineage-skew-ledger/schemas/ledger_metadata.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": true,
+  "description": "Settings fixed when the ledger was initialized.",
+  "properties": {
+    "created_at": {
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+      "type": "string"
+    },
+    "format_version": {
+      "type": "string"
+    },
+    "ledger_identifier": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "minimum_retention_days": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "require_write_once": {
+      "type": "boolean"
+    },
+    "signing_policy": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "ledger_identifier",
+    "format_version",
+    "created_at",
+    "minimum_retention_days",
+    "require_write_once",
+    "signing_policy"
+  ],
+  "title": "ledger_metadata",
+  "type": "object"
+}

@@ -1,0 +1,2 @@
+feature_identifier,feature_version,entry_identifier,recorded_at,commit_hash,transform_hash,is_backfill,monitoring_count,breach_count,latest_verdict
+user_age,1.0.0,sha256:f616a9b508bbbe85530f13f6ee70cc5d8dcaceb1c7821a5d000bd5271843d9a9,2026-12-23T10:00:00Z,1111111111111111111111111111111111111111,sha256:ca49b7f39302b7886d53ed22b1579d1f4f5eea554e4b1ce756d7c42eb390b928,false,1,1,breach

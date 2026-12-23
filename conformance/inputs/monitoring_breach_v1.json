@@ -1,0 +1,3 @@
+{"statistics_source":"neutral_json","measurements":[
+{"feature_identifier":"user_age","feature_version":"1.0.0","metric":"population_stability_index","baseline_value":0.0,"observed_value":0.45,"threshold":0.1}
+]}

@@ -1,0 +1,114 @@
+{
+ "description": "Candidates are ranked by the fixed rule and labeled as candidates.",
+ "steps": [
+  {
+   "args": [
+    "initialize",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-23T09:00:00Z"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "record",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-23T10:00:00Z",
+    "--feature-manifest",
+    "inputs/manifest_v1.json",
+    "--stats",
+    "inputs/statistics_neutral.json",
+    "--consumer-model-identifier",
+    "churn_v4"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "record",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-25T10:00:00Z",
+    "--feature-manifest",
+    "inputs/manifest_v2.json",
+    "--stats",
+    "inputs/statistics_v2.json",
+    "--consumer-model-identifier",
+    "churn_v4"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "record_skew",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-26T10:00:00Z",
+    "--feature",
+    "user_age",
+    "--feature-version",
+    "1.1.0",
+    "--stats",
+    "inputs/monitoring_breach.json",
+    "--window-start",
+    "2026-12-25T00:00:00Z",
+    "--window-end",
+    "2026-12-26T00:00:00Z"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "correlate",
+    "--ledger",
+    "{ledger}",
+    "--model-identifier",
+    "churn_v4",
+    "--regressed-at",
+    "2026-12-28T00:00:00Z",
+    "--lookback-days",
+    "7"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "correlate",
+    "--ledger",
+    "{ledger}",
+    "--model-identifier",
+    "churn_v4",
+    "--regressed-at",
+    "2026-12-28T00:00:00Z",
+    "--lookback-days",
+    "7",
+    "--format",
+    "table"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "query",
+    "--ledger",
+    "{ledger}",
+    "--feature",
+    "user_age"
+   ],
+   "exit": 0,
+   "compare_output": true
+  }
+ ]
+}

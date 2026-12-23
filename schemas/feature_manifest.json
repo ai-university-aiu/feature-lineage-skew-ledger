@@ -1,0 +1,53 @@
+{
+  "$id": "https://github.com/ai-university-aiu/feature-lineage-skew-ledger/schemas/feature_manifest.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": true,
+  "description": "The features to record.",
+  "properties": {
+    "features": {
+      "items": {
+        "$id": "https://github.com/ai-university-aiu/feature-lineage-skew-ledger/schemas/feature.json",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": true,
+        "description": "One feature.",
+        "properties": {
+          "artifact_location": {
+            "type": "string"
+          },
+          "commit_hash": {
+            "type": "string"
+          },
+          "consumer_model_identifier": {
+            "type": "string"
+          },
+          "feature_identifier": {
+            "type": "string"
+          },
+          "feature_version": {
+            "type": "string"
+          },
+          "producer_job": {
+            "type": "string"
+          },
+          "transform_hash": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "feature_identifier",
+          "feature_version",
+          "transform_hash"
+        ],
+        "title": "feature",
+        "type": "object"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "features"
+  ],
+  "title": "feature_manifest",
+  "type": "object"
+}

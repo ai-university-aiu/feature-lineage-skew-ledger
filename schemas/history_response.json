@@ -1,0 +1,31 @@
+{
+  "$id": "https://github.com/ai-university-aiu/feature-lineage-skew-ledger/schemas/history_response.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": true,
+  "description": "The ordered history of one feature with its skew summary.",
+  "properties": {
+    "entries": {
+      "items": {
+        "required": [
+          "entry",
+          "summary"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "feature_identifier": {
+      "type": "string"
+    },
+    "include_backfill": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "feature_identifier",
+    "include_backfill",
+    "entries"
+  ],
+  "title": "history_response",
+  "type": "object"
+}

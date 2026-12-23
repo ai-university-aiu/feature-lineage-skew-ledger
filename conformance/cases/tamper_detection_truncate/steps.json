@@ -1,0 +1,69 @@
+{
+ "description": "Cutting the tail off a chain is found because the checkpoint expects it.",
+ "steps": [
+  {
+   "args": [
+    "initialize",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-23T09:00:00Z"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "record",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-23T10:00:00Z",
+    "--feature-manifest",
+    "inputs/manifest_v1.json",
+    "--stats",
+    "inputs/statistics_neutral.json",
+    "--consumer-model-identifier",
+    "churn_v4"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "create_checkpoint",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-23T11:00:00Z"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "delete": "{ledger}/records/skew_record/plan_type/000000000001.json"
+  },
+  {
+   "args": [
+    "verify_chain",
+    "--ledger",
+    "{ledger}"
+   ],
+   "exit": 1,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "audit",
+    "--ledger",
+    "{ledger}",
+    "--model-identifier",
+    "churn_v4",
+    "--as-of",
+    "2026-12-23T12:00:00Z"
+   ],
+   "exit": 1,
+   "compare_output": true
+  }
+ ]
+}

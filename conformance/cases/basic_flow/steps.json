@@ -1,0 +1,149 @@
+{
+ "description": "The gate blocks without a signoff and allows with one.",
+ "steps": [
+  {
+   "args": [
+    "initialize",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-23T09:00:00Z"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "record",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-23T10:00:00Z",
+    "--feature-manifest",
+    "inputs/manifest_v1.json",
+    "--stats",
+    "inputs/statistics_neutral.json",
+    "--consumer-model-identifier",
+    "churn_v4"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "create_checkpoint",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-23T11:00:00Z"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "query",
+    "--ledger",
+    "{ledger}",
+    "--feature",
+    "user_age",
+    "--format",
+    "table"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "audit",
+    "--ledger",
+    "{ledger}",
+    "--model-identifier",
+    "churn_v4",
+    "--as-of",
+    "2026-12-23T12:00:00Z",
+    "--require-signoff"
+   ],
+   "exit": 1,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "record_signoff",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-23T13:00:00Z",
+    "--model-identifier",
+    "churn_v4",
+    "--reviewer",
+    "alice_example",
+    "--role",
+    "model_risk_reviewer",
+    "--scope",
+    "pre_production",
+    "--rationale",
+    "reviewed against the evidence",
+    "--expires-at",
+    "2027-03-01T00:00:00Z"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "audit",
+    "--ledger",
+    "{ledger}",
+    "--model-identifier",
+    "churn_v4",
+    "--as-of",
+    "2026-12-23T14:00:00Z",
+    "--require-signoff"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "verify_chain",
+    "--ledger",
+    "{ledger}"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "audit",
+    "--ledger",
+    "{ledger}",
+    "--model-identifier",
+    "churn_v4",
+    "--as-of",
+    "2026-12-23T14:00:00Z",
+    "--require-signoff",
+    "--format",
+    "sarif"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "audit",
+    "--ledger",
+    "{ledger}",
+    "--model-identifier",
+    "churn_v4",
+    "--as-of",
+    "2027-03-02T00:00:00Z",
+    "--require-signoff",
+    "--format",
+    "table"
+   ],
+   "exit": 1,
+   "compare_output": true
+  }
+ ]
+}

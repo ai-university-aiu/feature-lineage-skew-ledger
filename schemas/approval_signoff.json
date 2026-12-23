@@ -1,0 +1,118 @@
+{
+  "$id": "https://github.com/ai-university-aiu/feature-lineage-skew-ledger/schemas/approval_signoff.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": true,
+  "description": "A reviewer signoff or a time-limited waiver, chained per model.",
+  "properties": {
+    "chain_key": {
+      "type": "string"
+    },
+    "entry_identifier": {
+      "anyOf": [
+        {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "expires_at": {
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+      "type": "string"
+    },
+    "model_identifier": {
+      "type": "string"
+    },
+    "previous_record_identifier": {
+      "anyOf": [
+        {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "rationale": {
+      "type": "string"
+    },
+    "recorded_at": {
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+      "type": "string"
+    },
+    "reviewer": {
+      "type": "string"
+    },
+    "role": {
+      "type": "string"
+    },
+    "schema_version": {
+      "type": "string"
+    },
+    "scope": {
+      "enum": [
+        "pre_training",
+        "pre_production",
+        "exception"
+      ]
+    },
+    "sequence_number": {
+      "minimum": 1,
+      "type": "integer"
+    },
+    "signature": {
+      "anyOf": [
+        {
+          "properties": {
+            "signature_value": {
+              "type": "string"
+            },
+            "signer_public_key": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "signer_public_key",
+            "signature_value"
+          ],
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "signoff_identifier": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "waived_finding_type": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "signoff_identifier",
+    "model_identifier",
+    "chain_key",
+    "sequence_number",
+    "previous_record_identifier",
+    "reviewer",
+    "role",
+    "scope",
+    "rationale",
+    "recorded_at",
+    "expires_at"
+  ],
+  "title": "approval_signoff",
+  "type": "object"
+}
