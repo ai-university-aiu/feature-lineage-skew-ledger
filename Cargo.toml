@@ -29,6 +29,7 @@ microsoft_azure = ["object_store_adapter", "object_store/azure"]
 
 [dev-dependencies]
 proptest = "1"
+base64 = "0.22"
 tempfile = "3"
 async-trait = "0.1"
 
