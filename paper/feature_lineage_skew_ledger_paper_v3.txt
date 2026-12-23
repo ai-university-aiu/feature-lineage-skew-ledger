@@ -1,0 +1,675 @@
+feature_lineage_skew_ledger_paper_v3.txt
+
+Feature Lineage Skew Ledger: An Append-Only, Tamper-Evident Record of Machine Learning Feature Versions and Skew Measurements (Version 0.1.0)
+
+Author: D. R. Dison, Founder of AIU (Artificial Intelligence University). Creator and Owner of PrologAI and Mentova. Open Researcher and Contributor ID (ORCID): 0009-0001-9246-5758. (https://www.linkedin.com/in/d-r-dison)
+
+Founder: D. R. Dison (https://www.linkedin.com/in/d-r-dison)
+
+ABSTRACT
+
+This paper announces version 0.1.0 of the Feature Lineage Skew Ledger, an open source program and library written in Rust that keeps an append-only, tamper-evident history of every version of every machine learning feature and every measurement of skew.
+
+A feature is one named input value that a model reads, and skew is a measured difference between the data a model learned from and the data it sees once it is in use.
+
+Each record is written as canonical JSON (JavaScript Object Notation, a plain text format for structured data), is named by its own SHA-256 hash, and is linked into a hash chain, so that changing, removing, or inserting any record is found by one verification command.
+
+Signed checkpoints make cutting off the end of a chain detectable, and an Audit Completeness Gate answers yes or no to the question of whether the evidence about a model is complete and unaltered.
+
+A correlation command ranks feature version changes that happened before a drop in model quality and labels them as candidates and never as proven causes.
+
+Version 0.1.0 was tested with 53 automated tests in its default build and 73 in a build with all optional features, all passing on one Linux machine, and a 12-case conformance suite that compares 72 outputs byte for byte.
+
+The default build stores a ledger in a local directory, and optional adapters for Google Cloud Storage, Amazon Simple Storage Service, and Azure Blob Storage are built behind three feature flags, and they were tested against a simulated store and against three free open source emulators (moto for Amazon, fake-gcs-server for Google, and Azurite for Azure) running on the same computer, but never against a real cloud.
+
+The Google emulator could not accept the adapter's write, so the Google create-only write is untested, and the emulator tests found and fixed one defect, that the Google adapter could not be pointed at an emulator.
+
+Many planned parts are not built, including the web service, the PostgreSQL adapter, the write-once checks of the cloud adapters, and libraries for languages other than Rust, and no real cloud platform has been tested.
+
+This paper reports what was built, what was measured, and what was not done.
+
+INTRODUCTION AND PROBLEM
+
+A machine learning model (a program that learns a rule from example data instead of being given the rule by a person) reads input values called features.
+
+A typical feature might be a customer's age, or the number of months an account has existed.
+
+Before a model can read a feature, a piece of code called a transform (a step that cleans, reshapes, or combines raw data into the feature) has to make it.
+
+If the transform changes, the feature changes, and the model may behave differently without anyone having changed the model itself.
+
+This makes the history of transforms very important to anyone who has to answer the question of how a model was built.
+
+In practice, that history is often kept in places that people can edit freely, such as wiki pages, ordinary database tables, and chat messages.
+
+Anything that can be edited quietly cannot be fully trusted as evidence, because nobody can tell later whether an old entry is the original or a repair.
+
+A second problem is skew.
+
+Skew is a measured difference between the training data (the examples a model learned from) and the serving data (the live data the model sees after release).
+
+Teams measure skew with many tools, and the numbers are usually kept in dashboards that are overwritten as new data arrives.
+
+When a model starts to perform badly, an engineer wants to ask which feature version changed just before the bad week, and the answer is only as good as the record that is left.
+
+The Feature Lineage Skew Ledger is a small tool aimed at exactly this gap.
+
+It does not compute skew, and it does not serve features.
+
+It is an append-only ledger, which is a record book where new records are only ever added at the end, and old records are never changed or removed.
+
+It stores who recorded which feature version, which transform made it, which measurements were taken, and who approved the model for release, and it lets anyone check with one command that none of this history was altered.
+
+The idea that an append-only log can be checked for tampering is not new.
+
+Public append-only logs are used in other fields, for example in the Certificate Transparency system described in RFC 6962 (a Request for Comments document of the Internet Engineering Task Force).
+
+It explains what this one program does, how it was tested, and where its limits are.
+
+DESIGN PRINCIPLES
+
+The Definition document of the tool states seven principles, and each one explains a choice that appears later in this paper.
+
+• The Append Only Never Edit Principle says that history is only extended.
+
+◦ The tool has no command that edits or deletes a record.
+
+◦ A mistake is corrected by appending a new record that refers to the old one.
+
+• The Evidence Before Opinion Principle says that the ledger records what was measured and signed and never guesses.
+
+◦ The ledger never computes a skew metric from raw data.
+
+◦ It only reads numbers produced by other tools and compares each observed value with a recorded threshold.
+
+• The Fail Closed On Missing Evidence Principle says that when a transform hash, a baseline measurement, or a signoff is absent, the gate blocks.
+
+◦ Silence is never read as permission.
+
+• The Same Answer Everywhere Principle says that the same input gives byte-for-byte the same output.
+
+◦ This is why every command accepts a fixed clock flag called --as-of.
+
+• The Open Formats And Open Source First Principle says that everything written for people or other tools uses open formats.
+
+◦ The outputs are JSON, CSV (comma-separated values, a plain text table format), DOT (a plain text language for drawing boxes and arrows), and SARIF (the Static Analysis Results Interchange Format, version 2.1.0, an open format for reporting findings).
+
+• The Stand Alone Principle says that the tool shares no code with any other tool and needs nothing else to run.
+
+• The Honest About Uncertainty Principle says that correlations are labeled as candidates and that tested platforms and untested platforms are reported separately.
+
+The Definition also says what the tool is not.
+
+It is not a feature store (a database that serves feature values to models while they run), and it never holds feature values or training data.
+
+It is not a drift detector (a program that computes how far live data has moved from training data).
+
+It returns an answer, and a release pipeline decides what to do with that answer.
+
+HOW THE TOOL WORKS
+
+The tool works with four families of records and one summary record.
+
+The Four Families Of Records
+
+• A ledger entry records one version of one feature.
+
+◦ It holds the feature name, its semantic version (a three-part label such as 2.1.0), the commit hash (the identifier of the exact code change in version control), the producer job (the scheduled program that made the feature), the consuming model, the artifact location, and the transform hash.
+
+◦ The transform hash is a hash (a short fixed-length fingerprint computed from content, which changes completely if the content changes at all) of the transform.
+
+◦ The ledger never computes the transform hash and stores it as opaque text that must be written as sha256, a colon, and 64 lowercase hexadecimal characters.
+
+• A skew record holds one measurement.
+
+◦ It holds a metric name, a baseline value, an observed value, a threshold, and a verdict.
+
+◦ The five accepted metrics are population_stability_index, kullback_leibler_divergence, jensen_shannon_divergence, infinity_norm_distance, and missing_rate_delta.
+
+◦ A baseline record is measured when the feature version is recorded, and a monitoring record is measured later in production.
+
+• An approval signoff holds who reviewed a model or a feature, in what role, for what purpose, why, and until when.
+
+◦ The scope is pre_training, pre_production, or exception, and an exception is a waiver, which is a time-limited written permission to break one rule.
+
+• A ledger checkpoint records the newest record of every chain at one moment, and it can carry a digital signature.
+
+Content Addressing And Hash Chains
+
+Every record is content-addressed, which means it is named by the hash of its own content.
+
+The tool first writes the record as canonical JSON, a form in which keys are sorted and numbers are spelled in one fixed way, as defined by RFC 8785 (the JSON Canonicalization Scheme).
+
+It then removes the identifier field, hashes the remaining text with SHA-256 (the Secure Hash Algorithm with a 256-bit output, defined in the Federal Information Processing Standard 180-4), and uses the result as the record's identifier.
+
+If anyone changes one character of a stored record, the hash of its content no longer equals its name, and the change can be seen.
+
+Records are also linked into hash chains.
+
+A hash chain is a sequence in which each record carries the identifier of the record before it.
+
+The ledger keeps one chain for each feature, one chain of skew records for each feature, one chain of signoffs for each model, and one chain of checkpoints.
+
+Each chain starts at sequence number one, and only the first record of a chain has no previous identifier.
+
+If a record in the middle is changed, its name changes, so the next record's link points to a name that no longer exists.
+
+If a record is removed from the middle, there is a gap in the sequence numbers and a broken link.
+
+If a record is copied into a new position, the sequence numbers and the links disagree.
+
+The verification command, verify_chain, walks every chain and reports each of these problems by type.
+
+Checkpoints And The Cut Tail Problem
+
+A hash chain alone has a weakness.
+
+If someone deletes the newest records at the end of a chain, the remaining records are still perfectly linked, and nothing looks wrong.
+
+Checkpoints address this.
+
+A checkpoint records the newest record identifier and the record count of every chain.
+
+If a later check finds that a chain is shorter than a checkpoint says it should be, the verification reports the problem type chain_truncated.
+
+A checkpoint can also be signed with an Ed25519 digital signature (a standard method, defined in RFC 8032, that proves a message was signed by the holder of a private key and has not been changed).
+
+The signing key is never typed on the command line.
+
+It is given only as a secret reference, such as secret:environment:NAME or secret:file:PATH, and the program reads the key from there.
+
+The tool states one honest limit about this design.
+
+A person who rewrites every later record and every checkpoint cannot be detected unless someone holds an independent copy of an earlier signed checkpoint.
+
+This is the reason that checkpoints can be signed and that bundles can be exported and kept elsewhere.
+
+The Audit Completeness Gate
+
+The audit command is the yes-or-no gate for a model.
+
+For one model, the gate collects the newest non-backfill entry of each input feature, and then it looks for the following problems.
+
+• A feature that lacks a valid transform hash is a blocker.
+
+• A feature that lacks a baseline skew record is a blocker, with the finding type missing_baseline_skew_record.
+
+• A baseline whose verdict is a breach is a blocker.
+
+• A chain that does not verify is a blocker, with the finding type chain_broken.
+
+• A missing signoff of a required scope is a blocker when --require-signoff is given.
+
+The command exits with code 0 to allow and code 1 to block, so a pipeline can act on it with no parsing.
+
+A waiver can turn a named blocking finding into a waived finding, but only while the waiver is valid.
+
+A waiver must name its reviewer, its role, its rationale, the finding type it covers, and an expiry time, and by default it may last at most 90 days.
+
+An expired waiver is void, the original finding blocks again, and the audit adds a finding named waiver_expired.
+
+A waiver for chain_broken is refused, because tamper evidence is never waivable.
+
+Backfill records (records from a re-run that recomputes old data) are tagged with is_backfill, are hidden from monitoring views unless requested, never satisfy the baseline requirement, and never become the current version in an audit.
+
+Drift History Correlation
+
+When a model gets worse, the correlate command lists feature version changes that were recorded in a lookback window before the time of the regression.
+
+The ranking rule is fixed.
+
+It puts transitions that changed the transform hash first, then those with more breach verdicts in the window, then those recorded closest before the regression, and finally orders them by feature name.
+
+Every correlation report carries the sentence that these transitions are candidates that happened before the regression and are not proven causes.
+
+The correlation is a way to decide where to look first.
+
+It is not an explanation, and the test suite checks that the caution text is present.
+
+DATA FORMATS AND INTERFACES
+
+The program is called feature_lineage_skew_ledger, and each command is a snake_case word.
+
+The commands that exist in version 0.1.0 are initialize, record, record_skew, record_signoff, query, correlate, audit, verify_chain, create_checkpoint, export_bundle, verify_bundle, and show_schema.
+
+Every command accepts --ledger, --as-of, and --recorded-by.
+
+The location of the ledger can also come from the environment variable FEATURE_LINEAGE_SKEW_LEDGER_LOCATION.
+
+The exit codes are 0 for success, 1 for a finding or failed gate, 2 for an input or configuration error, 3 for a storage error or unreadable location, and 4 for an internal error.
+
+The tool reads three formats of skew statistics.
+
+• The neutral JSON format is a simple file that any other tool can write.
+
+• The Evidently JSON format is read from drift_by_columns tables whose tests are the population stability index, the Jensen-Shannon distance, or the Kullback-Leibler divergence.
+
+• The TensorFlow Data Validation text format is read from anomaly sentences that report a Linfty or Jensen-Shannon distance with a threshold.
+
+For the Evidently and TensorFlow readers, the baseline value is taken as zero by convention, because those reports carry only one score.
+
+If a source gives no threshold and the audit policy gives none, the command exits 2 with the error code missing_threshold, and no guess is recorded.
+
+The tool publishes 17 JSON schemas in the schemas folder, embeds them in the program, and prints any of them with the show_schema command.
+
+The verdict rule is short enough to quote in full.
+
+For most metrics the verdict is pass when the observed value is less than or equal to the threshold, and breach otherwise.
+
+For missing_rate_delta, the absolute value of the observed value minus the baseline value is compared with the threshold instead.
+
+An audit can be printed as a table, as JSON, or as SARIF, where blocker, warning, and waived map to the levels error, warning, and note.
+
+A compliance bundle is a folder of evidence files with a manifest of their hashes, written by export_bundle and checked offline by verify_bundle, with no ledger and no account needed.
+
+IMPLEMENTATION
+
+The program is one Rust crate (Rust's word for a package of code) with a library and a command-line program.
+
+The library holds all behavior, and the program only reads arguments, calls the library, and returns the exit code.
+
+The source folder holds 38 Rust files totalling 3882 lines, counted with the wc -l command.
+
+The default program has three runtime dependencies, which are serde_json for reading and writing JSON, sha2 for SHA-256, and ed25519-dalek for Ed25519 signatures.
+
+Three more dependencies, object_store, tokio, and futures, are optional and are compiled only when one of the cloud feature flags is switched on, and a check with cargo tree showed none of them in the default build.
+
+Each module hides one decision behind a stable interface, an idea called information hiding.
+
+Records are held as JSON values and not as typed structures, because hashing, tamper checks, and output then all work on the same document, so every stored byte is exactly what was hashed.
+
+The canonical JSON writer is written by the tool itself.
+
+The default storage adapter is the local directory adapter.
+
+It stores each record as one file whose name is made from the chain family, the chain key, and a zero-padded sequence number.
+
+It creates the file with an exclusive-create flag and publishes it with an atomic hard link, so that a half-written record is never visible.
+
+It then marks the file read-only.
+
+Writers use a create-if-absent operation, which means the write succeeds only when that position in the chain is empty.
+
+When two writers race for the same position, exactly one wins, and the loser retries up to five times and then exits with code 3.
+
+The read-only mark is a weak protection, because the owner of the folder can undo it.
+
+The tool does not hide this, and the answer to it is the verification, not the mark.
+
+A second adapter writes each record as one object in a cloud bucket, using the create-only precondition of the cloud so that exactly one of two racing writers wins.
+
+It is built on the open source object_store crate, which offers one interface over three clouds, and it is switched on by one of the feature flags google_cloud, amazon_web_services, and microsoft_azure.
+
+A location is parsed once into a platform, a container, an optional account, and a path, and the forms accepted are gs://bucket/path, s3://bucket/path, and abfss://container@account.dfs.core.windows.net/path.
+
+A path with a dotted segment, a percent sign, a backslash, or an empty segment is refused with exit code 3.
+
+Each cloud has its own small module that builds its client from the standard credential search of that platform, so the core never sees a credential, and no error message copies the text of a client failure.
+
+Before reading any object, the adapter asks for its size and refuses an object larger than the 64 mebibyte input limit.
+
+The adapter lists a chain folder to find the newest position, which is simpler than the doubling and halving search in the Architecture document and costs one listing per head read.
+
+The adapter reports that write-once storage cannot be proven, so a ledger that requires it refuses to start on a cloud.
+
+Every Rust file follows the English Readable Code practice, with a plain English comment of purpose above every line.
+
+The Completion document reports that the checker script found zero violations over all 47 Rust files, that no function is over 50 lines, and that no file is over 500 lines.
+
+TESTING METHOD
+
+The tool was built with test-driven development (TDD, the practice of writing a test first, then just enough code to pass it, then cleaning up), using both of its schools.
+
+The Chicago school, also called the classicist style, checks results with real collaborating parts.
+
+It was used for the core logic, with a real in-memory store and a real folder on disk.
+
+The London school, also called the mockist style, tests one unit alone with hand-written stand-ins called fakes.
+
+It was used at the boundaries, with fakes of the storage interface, the secret source, and the output sink that record the calls made to them.
+
+The 44 original tests divide as follows.
+
+• 21 core logic tests in the Chicago style.
+
+• 5 boundary tests in the London style.
+
+• 7 local directory tests.
+
+• 6 property tests.
+
+• 3 input and schema tests.
+
+• 2 conformance tests.
+
+The cloud work added 9 tests in the default build, which check the parsing of location text and that the default build still refuses cloud locations with exit code 3, so the default build has 53 tests.
+
+A build with all features had 60 tests before the emulator work, which are the 44 original tests, 8 location tests, and 8 adapter tests, and the emulator work added 13 tests, so a build with all features has 73 tests.
+
+Of the 8 adapter tests, 5 are in the Chicago style and run the real adapter code against the simulated InMemory store of the object_store crate, and 3 are in the London style and use a hand-written fake client that logs every request.
+
+The 13 emulator tests are in the file tests/emulator_storage.rs, and they are the first tests that run the real client code of the adapters over a network connection, although only to emulators on the same computer.
+
+Each emulator has 4 tests, which write then read back byte for byte with a sorted listing, give exit code 3 for a missing ledger or container, refuse an oversized object after the size request, and run the headline commands initialize, record, create_checkpoint, verify_chain, and audit and compare their exit codes and output with a local folder once the location text is masked.
+
+One more test needs no emulator and checks the conversion of the standard Google emulator variable.
+
+The emulator tests skip with a printed note unless the environment variable EMULATOR_TESTS is set to 1, so cargo test stays hermetic.
+
+The Chicago adapter tests show that the same input recorded through a gs-style, an s3-style, and an abfss-style location gives records and chain lists byte-identical to the local directory, that two writers racing for one position have exactly one winner, that unusual chain keys survive the object name encoding and list in sorted order, that a ledger can live at the container root, and that a missing object reads as nothing.
+
+The London adapter tests show the exact paths and write mode requested, that a size request comes before a body request, that an oversized object is never fetched, that nothing is ever deleted, and that denied, unauthenticated, and unreachable failures map to exit code 3, name the location, and never print the secret text the fake hides in its errors.
+
+None of these tests contacts a cloud, and they use no credential.
+
+A property test states a rule that should hold for every input and then lets a library generate many inputs to look for a counterexample.
+
+The six property tests use the proptest library with its default of 256 generated cases each, except the disk test, which runs 24 cases.
+
+They check that canonical output never depends on key order, that any single edit to any record is detected, that removing any record before the tail is detected, that timestamps survive a round trip, that the verdict matches its definition, and that any chain key survives the folder encoding.
+
+A conformance suite is a fixed set of example inputs with expected outputs.
+
+This one holds 12 cases in the groups tamper_detection, missing_evidence, waivers, backfill, input_formats, deterministic_output, location_forms, idempotent_recording, correlation, bundle, and basic_flow.
+
+It compares 72 outputs byte for byte.
+
+A second test runs every case twice and checks that both runs are identical.
+
+The expected outputs are stored with their SHA-256 hashes in the file conformance/expected_output_hashes.txt.
+
+A conformance snapshot of this kind shows that the program still gives the answers it gave when the snapshot was recorded.
+
+It does not by itself prove that those answers are correct, and the Refinement document records that one case was changed after a run showed its expected exit code was wrong.
+
+The tests found real defects.
+
+A bundle test found that skew records and signoffs, which also carry an entry reference, were wrongly written into the entries file, and the check that decides a record's family was fixed.
+
+A manual run found that closing the reading end of a pipe made the program print a stack trace, and the program now ignores write failures on standard output and standard error.
+
+RESULTS AND MEASUREMENTS
+
+The numbers in this section come from two sources, which are marked.
+
+Numbers marked as run for this paper were produced by commands that the author of this paper ran on the machine described below.
+
+Numbers marked as quoted come from the Completion and Refinement documents of the tool.
+
+Test results
+
+Running cargo test with the default features reported seven test files with 5, 2, 21, 3, 7, 9, and 6 passing tests, which is 53 in total, and no failures.
+
+Running cargo test --all-features reported nine test files with 5, 2, 21, 13, 3, 7, 8, 8, and 6 passing tests, which is 73 in total, and no failures, and with EMULATOR_TESTS set to 1 the 12 emulator tests among them really talked to the emulators.
+
+Both cargo build --release and cargo build --release --all-features finished cleanly.
+
+The emulator tests found one defect, which was fixed in the same change.
+
+With no credentials the Google adapter asked the cloud metadata address 169.254.169.254 for a token and failed after about twelve seconds, and it could not be pointed at an emulator, so it now reads the standard variable STORAGE_EMULATOR_HOST and, when that is set, sends every request to that address with an empty token and never asks for a credential.
+
+The Amazon adapter and the Azure adapter worked against moto and Azurite with their standard environment variables and needed no change.
+
+The Google emulator, fake-gcs-server 1.56.1, answered the adapter's write with a 400 error, because it implements only the JSON upload route and the object_store crate writes with the XML upload route, so the Google tests copy objects in through the JSON route and test reads, size requests, and listings, and the Google create-only write was not tested.
+
+The quoted figures are that the English Readable Code checker reported zero violations over 47 Rust files, and that cargo clippy with --all-targets reported no warnings, both with the default features and with all features.
+
+A worked example
+
+The following run was made for this paper with the release program from the conformance folder of the repository, using the invented features user_age, account_tenure_months, and plan_type and an invented model named churn_v4.
+
+The first command creates an empty ledger with a fixed clock.
+
+feature_lineage_skew_ledger initialize --ledger LEDGER --as-of 2026-12-23T09:00:00Z
+
+It exited 0 and printed a ledger metadata record and a genesis checkpoint (the first checkpoint, with no chains yet) whose chain_heads list was empty.
+
+The second command records the three features and their baseline skew measurements.
+
+feature_lineage_skew_ledger record --ledger LEDGER --as-of 2026-12-23T10:00:00Z --feature-manifest inputs/manifest_v1.json --stats inputs/statistics_neutral.json --consumer-model-identifier churn_v4 --recorded-by pipeline_example
+
+It exited 0 and printed six records, each with the status appended.
+
+The first was this ledger entry for user_age, printed by the tool, with the long lineage source digest omitted here.
+
+{"artifact_location":"gs://example-bucket/transforms/user_age_1.pkl","chain_key":"user_age","commit_hash":"1111111111111111111111111111111111111111","consumer_model_identifier":"churn_v4","entry_identifier":"sha256:101f599036dacc9cf43d171ff07fe88010cc5eaff4393fafc42fb1374f76920e","feature_identifier":"user_age","feature_version":"1.0.0","is_backfill":false,"previous_record_identifier":null,"producer_job":"nightly_features","recorded_at":"2026-12-23T10:00:00Z","recorded_by":"pipeline_example","schema_version":"1","sequence_number":1,"transform_hash":"sha256:ca49b7f39302b7886d53ed22b1579d1f4f5eea554e4b1ce756d7c42eb390b928"}
+
+The matching baseline skew record for user_age holds the metric population_stability_index, a baseline value of 0, an observed value of 0.02, a threshold of 0.1, and the verdict pass, because 0.02 is not greater than 0.1.
+
+After a checkpoint was created, the gate was run before anyone had signed off.
+
+feature_lineage_skew_ledger audit --ledger LEDGER --model-identifier churn_v4 --require-signoff --format table --as-of 2026-12-23T12:00:00Z
+
+It exited 1 and printed these lines.
+
+model: churn_v4
+
+as_of: 2026-12-23T12:00:00Z
+
+verdict: block
+
+blocker | missing_signoff |  | no valid signoff of scope pre_production exists
+
+A signoff by the invented reviewer alice_example with the scope pre_production and an expiry of 2027-03-01T00:00:00Z was then recorded with record_signoff, and the same audit with --as-of 2026-12-23T14:00:00Z exited 0 and printed the verdict allow.
+
+Then verify_chain printed the following and exited 0.
+
+{"chains_checked":8,"problems":[],"records_checked":9,"verdict":"pass"}
+
+Next, one word of the stored user_age entry file was changed from nightly_features to nightly_featurez, which the file permissions allow for the owner of the folder after the read-only mark is removed.
+
+verify_chain exited 1 and printed this problem.
+
+{"chain_family":"ledger_entry","chain_key":"user_age","message":"the content no longer matches its identifier","problem_type":"content_changed","record_identifier":"sha256:101f599036dacc9cf43d171ff07fe88010cc5eaff4393fafc42fb1374f76920e","sequence_number":1}
+
+The audit then exited 1 with this blocker, which names the same record.
+
+blocker | chain_broken | user_age | content_changed: the content no longer matches its identifier (sha256:101f599036dacc9cf43d171ff07fe88010cc5eaff4393fafc42fb1374f76920e)
+
+After the word was changed back, verify_chain passed again with the same report.
+
+This example shows one edit to one record on a tiny ledger.
+
+It does not show how the tool behaves under every kind of attack, and the conformance suite adds a deleted tail record and a copied record as the cases tamper_detection_truncate and tamper_detection_insert, which the Demonstration document reports as chain_truncated and as link_broken with sequence_gap.
+
+A correlation example
+
+A second run made for this paper recorded the second manifest, in which user_age moves to version 1.1.0 with a changed transform hash, and then a monitoring measurement that breached its threshold.
+
+The command correlate with --regressed-at 2026-12-28T00:00:00Z, --lookback-days 7, and --format table printed these lines and exited 0.
+
+model: churn_v4
+
+caution: These transitions are candidates that happened before the regression. They are not proven causes.
+
+1 | user_age | 1.0.0 -> 1.1.0 | transform_hash_changed=true | breaches=1
+
+Timing
+
+Two timing runs were made for this paper on a machine with 20 processor cores.
+
+Each was a single run of each command, and none is an average or a median.
+
+The input was invented, with 1000 features named feature_0000 to feature_0999, each with one baseline measurement, consumed by one model.
+
+On a memory-backed folder, recording the 1000 features and 1000 baselines took 0.211 seconds, auditing the model took 0.142 seconds, and verifying took 0.136 seconds and checked 2002 records.
+
+On a folder in the scratch area of the session, which on this machine is also memory-backed, the same commands took 0.192, 0.107, and 0.104 seconds.
+
+The Completion and Refinement documents quote one earlier single run with nearly the same shape, which gave 0.20, 0.13, and 0.09 seconds, and which checked 2001 records.
+
+The difference of one record is probably the second checkpoint that was created before verification in the run made for this paper, but this was not checked against the earlier run.
+
+These numbers say that a small ledger is handled quickly on one machine.
+
+They do not measure disk speed, because no solid-state disk was used, and they say nothing about the Specification target of verifying one million records in 60 seconds, which has not been measured.
+
+LIMITATIONS AND WHAT IS NOT BUILT
+
+The following parts are named in the Specification and are NOT BUILT in version 0.1.0, as the Completion document states.
+
+• The REST service (the serve command), its authentication, and its roles.
+
+• The PostgreSQL adapter.
+
+• The PostgreSQL adapter and its postgresql:// location, which exits with code 3 and a plain message that the adapter is not built.
+
+• Any real-cloud test, so the adapters for gs://, s3://, and abfss:// locations are built but were never run against Google Cloud Platform, Amazon Web Services, or Microsoft Azure, and in a build without their feature flags such locations still exit with code 3 and a plain message that the adapter is not built.
+
+• The write-once checks of the cloud adapters, which means a ledger that requires write-once storage refuses to start on a cloud.
+
+• The short location form abfss://container/path, which the Specification does not define and the tool refuses.
+
+• The publish_views command and the warehouse views for PostgreSQL, BigQuery, Redshift, and Azure Synapse Analytics.
+
+• The OpenLineage and dbt readers.
+
+• The secret providers for Google, Amazon, and Azure, which refuse with a plain message, so only the environment and file forms of secret references work.
+
+• The structured logs, counters, and trace identifiers.
+
+• The thin libraries for Python, Java, JavaScript or TypeScript, Go, and C Sharp, and the library parity conformance group.
+
+• The twenty-run benchmark with a regression gate, and the one-million-record performance measurement.
+
+Platform testing is limited in the following way.
+
+• The tests were run on one Linux machine, against the local directory, against a simulated store, and against three emulators on the same machine.
+
+• Google Cloud Platform, Amazon Web Services, and Microsoft Azure each have a built adapter that was tested against a simulated store and against a free open source emulator (moto 5.2.7, fake-gcs-server 1.56.1, and Azurite 3.38.0), the real-cloud tests were not run, and the tool claims support for none of them.
+
+• The Google create-only write was not tested against any Google look-alike, and Azurite offers the blob endpoint only and not the dfs endpoint.
+
+• A simulated store and an emulator do not reproduce the latency, access control, credential search, consistency, or error text of a real cloud, so the passing tests say nothing about those.
+
+• The Identical Answer Measure from the Definition is not met across real platforms.
+
+It is met only as byte-identical output between two runs on one machine and between the local directory and three simulated stores, and between the local directory and three emulators, where the Google comparison covers the read side only.
+
+• Concurrent writers were tested with four threads in one process, and not across several processes.
+
+The Definition of Done items that the Completion document reports as not met or partly met are the PostgreSQL and serve commands, an object store adapter proven on its real cloud and its write-once check, the Python library, and the full schema validation of every output of every command.
+
+The tests validate the outputs of initialize, record, audit, query, correlate, verify_chain, export_bundle, and the error body against the published schemas.
+
+The known limits of the design are as follows.
+
+• The ledger records what it is given.
+
+A wrong transform hash that was recorded honestly stays wrong, and only its history is protected.
+
+• Reviewer names are plain text.
+
+A signature proves only that the holder of a key signed, not who that person is.
+
+• The read-only file marks do not stop the owner of the folder, and the protection is the verification.
+
+• An attacker who rewrites every later record and every checkpoint is not detectable without an independent copy of a signed checkpoint.
+
+• Nothing forces checkpoints to be created often, and no audit fails because a checkpoint is old.
+
+• The canonical JSON number spelling has not been checked against the full RFC 8785 test vectors.
+
+• The TensorFlow Data Validation reader reads only the anomaly sentences it knows, and the Evidently reader reads only drift_by_columns tables.
+
+• Recording the same content again at a different time is treated as the same subject and reported as unchanged.
+
+• The bundle manifest is not signed, and verify_bundle relies on the signature of the checkpoint inside the bundle.
+
+• The Completion document says the scenario of restoring tampered files was not run as a conformance case.
+
+• The measured speed comes from single runs on a memory-backed folder.
+
+Several review items are still open.
+
+• Whether other hash algorithms are accepted is open, and only sha256 is accepted now.
+
+• Whether signoff signatures are required by default is open, and signatures are optional unless the audit policy requires them.
+
+• The tracked refinements checkpoint_cadence, warehouse_ledger_store, pagination_and_streaming, foreign_function_interface, and multi_tenant_ledgers are all still open, and histories are returned whole.
+
+REPRODUCING THE RESULTS
+
+The tool needs the Rust toolchain and no cloud account.
+
+From the repository folder, build the program and run the tests with these commands.
+
+cargo build --release
+
+cargo test
+
+The cloud adapters are built and tested with the following commands, which need no account and make no network call to any cloud.
+
+cargo build --release --all-features
+
+cargo test --all-features
+
+The emulator tests need the three emulators running on the local machine, and they are run with the following command, which talks only to 127.0.0.1.
+
+EMULATOR_TESTS=1 cargo test --all-features
+
+The conformance suite is replayed by cargo test.
+
+The expected outputs live in the expected folder of each case under conformance/cases, and their hashes are in conformance/expected_output_hashes.txt.
+
+To regenerate the expected files after a deliberate change, run the conformance test with the environment variable CONFORMANCE_RECORD set, and review the differences before committing.
+
+The worked example can be repeated with the following commands, run from the conformance folder.
+
+L=/tmp/demo_ledger
+
+B=../target/release/feature_lineage_skew_ledger
+
+$B initialize --ledger $L --as-of 2026-12-23T09:00:00Z
+
+$B record --ledger $L --as-of 2026-12-23T10:00:00Z --feature-manifest inputs/manifest_v1.json --stats inputs/statistics_neutral.json --consumer-model-identifier churn_v4 --recorded-by pipeline_example
+
+$B create_checkpoint --ledger $L --as-of 2026-12-23T11:00:00Z
+
+$B audit --ledger $L --model-identifier churn_v4 --require-signoff --format table --as-of 2026-12-23T12:00:00Z
+
+$B record_signoff --ledger $L --as-of 2026-12-23T13:00:00Z --model-identifier churn_v4 --reviewer alice_example --role model_risk_reviewer --scope pre_production --rationale "Baselines reviewed" --expires-at 2027-03-01T00:00:00Z
+
+$B audit --ledger $L --model-identifier churn_v4 --require-signoff --format table --as-of 2026-12-23T14:00:00Z
+
+$B verify_chain --ledger $L --as-of 2026-12-23T14:00:00Z
+
+$B show_schema ledger_entry
+
+The first audit exits 1, and the second audit and verify_chain exit 0.
+
+To repeat the tamper test, make the stored file writable, change one word, and verify again, then restore the word.
+
+F=$L/records/ledger_entry/user_age/000000000001.json
+
+chmod u+w $F
+
+sed -i 's/nightly_features/nightly_featurez/' $F
+
+$B verify_chain --ledger $L --as-of 2026-12-23T14:00:00Z
+
+sed -i 's/nightly_featurez/nightly_features/' $F
+
+The verification after the change exits 1 with the problem type content_changed, and it passes again after the word is restored.
+
+The correlation example uses manifest_v2.json and statistics_v2.json to record a second feature version at the clock time 2026-12-25T10:00:00Z, then record_skew with monitoring_breach.json for user_age version 1.1.0 and the window from 2026-12-25T00:00:00Z to 2026-12-26T00:00:00Z at the clock time 2026-12-26T10:00:00Z, and then correlate as described above.
+
+The timing run needs a manifest and a statistics file generated by a short script, and the exact files used for this paper are not part of the repository.
+
+CONCLUSION
+
+The Feature Lineage Skew Ledger version 0.1.0 is a small, working, append-only record of feature versions, skew measurements, and signoffs.
+
+Its main ideas are content-addressed records, hash chains, signed checkpoints, a fail-closed gate, and candidate-only correlation.
+
+It was tested with 53 passing tests in the default build, 73 with all optional features, and a 12-case byte-for-byte conformance suite, and the tests found and fixed real defects during the build.
+
+Those tests are small, and they ran on one machine, against the local directory, a simulated store, and three emulators, so they support the claim that the local directory version works as designed on that machine and that the cloud adapters speak correctly to those emulators, apart from the Google write, and no larger claim.
+
+The most important missing parts are the real-cloud tests of the three cloud adapters, the PostgreSQL adapter, the web service, and the libraries for other languages, and each of these must be built and tested on its real platform before the tool can claim to run there.
+
+The most important open question is whether the gate changes how teams really decide to release a model, and only use over time can answer it.
+
+The tool is open source under the Apache-2.0 license, and its seven documents, its published schemas, its conformance cases, and its tests are in the repository so that a reader can check every statement in this paper.
+
+Copyright (C) 2026 by D. R. Dison (LinkedIn) All rights reserved. No part of this work may be reproduced, stored in a retrieval system, or transmitted in any form or by any means, electronic, mechanical, photocopying, recording, or otherwise, without the prior written permission of the publisher, D. R. Dison, except as provided by U.S. Copyright Law or for the use of brief quotations in a review. Acknowledgment: This work was produced with the aid of various technological tools, including Work Processing Tools (WPT), Desktop Publishing Tools (DPT), Image Processing Tools (IPT), and Artificial Intelligence Tools (AIT).
