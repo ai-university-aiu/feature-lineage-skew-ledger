@@ -1,0 +1,315 @@
+2_Specification_v1.txt
+Repository: feature-lineage-skew-ledger - Version 1 - 2026-12-23
+
+PURPOSE OF THIS DOCUMENT
+
+This Specification acts as the Product Requirements Document (PRD, the document that says exactly what the product must do) for the Feature Lineage Skew Ledger, and every requirement here traces to the concept or a principle in the Definition.
+
+The ledger is an append-only ledger (a record book where records are only added at the end), the program is written in Rust (a programming language prized for speed and memory safety), and the tool is described here in plain words first and in lists of fields second.
+
+HOW REQUIREMENTS ARE LABELED
+
+Every requirement has a stable whole-word label, a priority on the MoSCoW scale (Must have, Should have, Could have, Won't have this time), and the principle from the Definition that it serves.
+
+Labels are never numbers, and other documents refer to a requirement by its label.
+
+A written rule here that uses the word must is a Must have requirement unless it states another priority.
+
+DATA MODEL
+
+All structures are written in snake_case (lowercase whole words joined by underscores), and every structure has a published JavaScript Object Notation (JSON) schema (a machine-checkable description of what a JSON file, which is a plain-text format for structured data, must contain).
+
+Time values use the text form of Request for Comments (RFC) 3339 in Coordinated Universal Time, such as 2026-12-23T10:00:00Z, and hashes are written as the text sha256 followed by a colon and 64 lowercase hexadecimal characters.
+
+Every record is content-addressed (named by the hash of its own content), and its identifier is the hash of its canonical JSON (the form of RFC 8785, which fixes key order and number spelling so that equal content always gives equal bytes) with the identifier field left out.
+
+• The ledger_entry has these fields: entry_identifier, schema_version, feature_identifier, feature_version, chain_key, sequence_number, previous_record_identifier, recorded_at, recorded_by, commit_hash, artifact_location, producer_job, consumer_model_identifier, transform_hash, is_backfill, and lineage_sources.
+
+◦ The feature_version must be a semantic version (a three-part label such as 2.1.0), and the transform_hash must be a sha256 hash given as opaque text, which the ledger never computes.
+
+◦ The chain_key equals the feature_identifier, the sequence_number starts at one, and previous_record_identifier is null only for the first entry of a chain.
+
+◦ The artifact_location accepts a local path, gs://, s3://, or abfss://, and it names the stored transform artifact.
+
+◦ The lineage_sources field is a list of objects with source_kind (feature_manifest, openlineage_event, dbt_artifact, model_registry_hook, or manual), source_location, and source_digest.
+
+• The skew_record has these fields: skew_record_identifier, entry_identifier, feature_identifier, chain_key, sequence_number, previous_record_identifier, record_kind, window_start, window_end, metric, baseline_value, observed_value, threshold, verdict, is_backfill, statistics_source, recorded_at, and recorded_by.
+
+◦ The entry_identifier is the reference to the ledger_entry that the measurement belongs to, and it plays the role of a foreign key (a field that points at a record in another list).
+
+◦ The record_kind is baseline (measured when the feature version is recorded) or monitoring (measured later in production), and this field is an addition to the seed note.
+
+◦ The metric is one of population_stability_index, kullback_leibler_divergence, jensen_shannon_divergence, infinity_norm_distance, or missing_rate_delta, which are whole-word spellings of the seed metric names.
+
+◦ The verdict is pass when the observed_value is less than or equal to the threshold, and breach otherwise, except that for missing_rate_delta the absolute value of observed_value minus baseline_value is compared with the threshold.
+
+◦ The statistics_source is tensorflow_data_validation, evidently, or neutral_json, and the chain_key for skew records equals the feature_identifier.
+
+• The approval_signoff has these fields: signoff_identifier, model_identifier, entry_identifier (optional), chain_key, sequence_number, previous_record_identifier, reviewer, role, scope, rationale, waived_finding_type (only for exception), recorded_at, expires_at, and signature (optional).
+
+◦ The scope is pre_training, pre_production, or exception, and the chain_key equals the model_identifier.
+
+◦ An exception scope signoff is a waiver (a written, time-limited permission to break a rule), and the rules for it are given under WAIVER RULES.
+
+• The ledger_checkpoint has these fields: checkpoint_identifier, previous_checkpoint_identifier, created_at, chain_heads, total_record_count, and signature (optional).
+
+◦ Each chain_heads item has chain_family (ledger_entry, skew_record, or approval_signoff), chain_key, head_identifier, and record_count.
+
+◦ The signature object holds an Ed25519 digital signature (a standard way to prove who wrote something and that it was not changed), the signer_public_key, and the signature_value.
+
+The ledger_metadata has these fields: ledger_identifier, format_version, created_at, minimum_retention_days, require_write_once, and signing_policy.
+
+The audit_policy has these fields: required_scopes, metric_thresholds, maximum_waiver_days, lookback_days_default, and require_signature.
+
+Other published schemas are feature_manifest, skew_statistics, regression_event, audit_report, audit_finding, correlation_report, history_response, verification_report, bundle_manifest, error_response, and configuration.
+
+COMMANDS AND EXIT CODES
+
+The program is called feature_lineage_skew_ledger, each command is a snake_case word, and flags use the hyphenated whole-word long form that the seed note already used.
+
+Every command accepts --ledger (a location), --output-format, --configuration, and --as-of (a fixed clock time, so that expiry checks are reproducible).
+
+An exit code (a small number a program returns to say how it ended) is zero for success, one for a gate or verification failure, two for an input, schema, or configuration error, three for a storage error, and four for an internal error.
+
+The initialize command takes --ledger, --minimum-retention-days, and --require-write-once, writes the ledger_metadata and a genesis ledger_checkpoint, and exits three if the ledger already exists.
+
+• The record command takes --feature-manifest, --stats, --commit-hash, --artifact-location, --producer-job, --consumer-model-identifier, --is-backfill, --openlineage-events, --dbt-artifacts, and --force-new-entry, and it prints the new records as JSON.
+
+◦ It appends one ledger_entry per feature in the manifest and one baseline skew_record per measured feature in the statistics, and it exits two if a source disagrees with the manifest.
+
+The record_skew command takes --feature, --feature-version, --stats, --window-start, --window-end, and --is-backfill, and it appends monitoring skew_record items to the entry for that feature version.
+
+The record_signoff command takes --model-identifier, --entry-identifier, --reviewer, --role, --scope, --rationale, --expires-at, --waived-finding-type, and --signing-key, and it appends one approval_signoff.
+
+The query command takes --feature, --version, --since, --until, --include-backfill, and --format (table, json, csv, or dot), and it prints the history of a feature with a summary of its skew.
+
+The correlate command takes --model-identifier, --regressed-at, --lookback-days, and --format, and it prints a correlation_report.
+
+The audit command takes --model-identifier, --inputs (an optional file pinning feature versions), --require-signoff, --required-scope, --policy, and --format (table, json, or sarif), and it exits zero to allow and one to block.
+
+The audit takes the model input features from --inputs when it is given, and otherwise from the latest non-backfill entry of every feature whose consumer_model_identifier names the model.
+
+The verify_chain command takes no extra flags, walks every chain, checks every hash and link and the latest checkpoint, and exits zero or one.
+
+The create_checkpoint command takes --signing-key, appends a new ledger_checkpoint, and prints it.
+
+The export_bundle command takes --out, --since, --until, --feature, --model-identifier, and --format (json, csv, or both), and it writes a compliance bundle (a folder of evidence files with a manifest of their hashes).
+
+The verify_bundle command takes --bundle and --public-key, checks every file hash and the checkpoint signature without the ledger, and exits zero or one.
+
+The publish_views command takes --target (a warehouse location), and it creates or refreshes read-only views of the ledger.
+
+The serve command takes --listen-address and --tls-certificate, and it starts the REST (Representational State Transfer, a standard way for programs to call a service over the web) interface.
+
+The show_schema command takes a schema name and prints its JSON schema, and exit code two means the name is unknown.
+
+INPUT FORMATS
+
+The feature_manifest is a JSON file listing features, each with feature_identifier, feature_version, transform_hash, and optionally commit_hash, artifact_location, producer_job, and consumer_model_identifier.
+
+The --stats file may be TensorFlow Data Validation (TFDV) text-format statistics or anomalies, an Evidently (an open source model monitoring tool) JSON report, or the neutral skew_statistics JSON file, which is the format that any other tool, such as a Spark job, a dbt (data build tool) test, or a scikit-learn script, can write.
+
+The OpenLineage (an open standard for describing data job runs) events file supplies producer_job and run facts, and the dbt artifacts folder supplies the model name, the checksum, and the commit hash, and a model registry hook sends the same body to the REST interface.
+
+If neither the statistics source nor the audit_policy gives a threshold for a measurement, the command exits two with the error code missing_threshold.
+
+FUNCTIONAL REQUIREMENTS
+
+• Requirement hash_chained_provenance (Must have, Append Only Never Edit): every record carries previous_record_identifier, so that changing any old record breaks every later link.
+
+• Requirement content_addressed_records (Must have, Append Only Never Edit): every identifier equals the hash of the canonical JSON of its record.
+
+• Requirement record_ingestion (Must have, Evidence Before Opinion): the record command appends entries and baseline skew records from the manifest and statistics.
+
+• Requirement idempotent_recording (Should have, Same Answer Everywhere): recording content equal to the latest entry in its chain returns that entry with status unchanged unless --force-new-entry is given.
+
+• Requirement skew_recording_and_verdicts (Must have, Evidence Before Opinion): each skew_record gets its verdict by the rule in the data model, and the ledger never computes a metric from raw data.
+
+• Requirement approval_signoff_recording (Must have, Evidence Before Opinion): signoffs are appended with the reviewer, role, scope, rationale, and expiry.
+
+• Requirement audit_completeness_gate (Must have, Fail Closed On Missing Evidence): the audit blocks a model whose input features lack a transform_hash or a baseline skew_record, or whose chain does not verify.
+
+• Requirement drift_history_correlation (Must have, Honest About Uncertainty): the correlate command links a regression to feature version transitions and commit hashes, ranked by a fixed rule and labeled as candidates.
+
+The fixed rule ranks transitions that changed the transform_hash first, then those with more breach verdicts in the lookback window, then those recorded closest before the regression, and then by feature_identifier in alphabetical order.
+
+• Requirement history_query (Must have, Evidence Before Opinion): the query command returns the ordered history of a feature with its skew summary.
+
+• Requirement chain_verification (Must have, Append Only Never Edit): verify_chain detects any changed, removed, inserted, or reordered record.
+
+• Requirement checkpoint_creation (Must have, Append Only Never Edit): checkpoints record every chain head, so that cutting the tail off a chain is detected.
+
+• Requirement compliance_bundle_export (Must have, Open Formats And Open Source First): export_bundle writes JSON and comma-separated values (CSV) files with a hashed manifest.
+
+• Requirement bundle_verification (Should have, Same Answer Everywhere): verify_bundle checks a bundle offline.
+
+• Requirement backfill_tagging (Must have, Evidence Before Opinion): records from a backfill (a re-run that recomputes old data) carry is_backfill true, are left out of monitoring views by default, never satisfy the baseline requirement, and never become the current version in an audit.
+
+• Requirement waiver_handling (Must have, Fail Closed On Missing Evidence): a waiver can turn a named blocking finding into a waived finding only while it is valid.
+
+• Requirement retention_enforcement (Should have, Append Only Never Edit): with require_write_once the ledger refuses to start on storage that cannot prove write-once-read-many (WORM, data that cannot be changed or deleted until a retention period ends) behavior.
+
+• Requirement rest_service (Must have, Open Formats And Open Source First): the REST interface offers the same operations as the commands.
+
+• Requirement schema_publication (Must have, Open Formats And Open Source First): every schema above is published as a JSON schema file and through show_schema and the REST interface.
+
+• Requirement warehouse_views (Should have, Open Formats And Open Source First): publish_views creates read-only views in PostgreSQL (an open source database), Google BigQuery, Amazon Redshift, and Azure Synapse Analytics (three managed data warehouses, which are large databases built for analysis).
+
+• Requirement input_format_breadth (Must have, Open Formats And Open Source First): TFDV, Evidently, neutral JSON, OpenLineage, and dbt inputs are read, and the ledger works with none of them being TensorFlow.
+
+• Requirement open_format_outputs (Must have, Open Formats And Open Source First): outputs are JSON, CSV, DOT (a plain-text description of diagrams of boxes and arrows), and Static Analysis Results Interchange Format (SARIF, an open format for reporting findings).
+
+NON-FUNCTIONAL REQUIREMENTS
+
+• Requirement deterministic_output (Must have, Same Answer Everywhere): the same input, ledger content, and --as-of time give byte-identical output on every platform.
+
+• Requirement platform_independent_core (Must have, Stand Alone): the core contains no call to any vendor software development kit (SDK, a code library a vendor supplies), and every platform is reached through an adapter (a thin piece of code that translates between the tool's interface and one platform's services).
+
+• Requirement open_source_baseline (Must have, Open Formats And Open Source First): every feature runs on an ordinary computer with open tools and no cloud account.
+
+• Requirement platform_equality (Must have, Open Formats And Open Source First): Google Cloud Platform (GCP), Amazon Web Services (AWS), and Microsoft Azure receive equal support, with a published compatibility matrix.
+
+• Requirement support_verified_not_claimed (Must have, Honest About Uncertainty): a platform is listed as supported only after the tests pass on it.
+
+• Requirement location_forms (Must have, Open Formats And Open Source First): every setting that names a stored file or service accepts gs://, s3://, abfss://, and a local path.
+
+• Requirement append_performance (Should have, Same Answer Everywhere): the target is to append one thousand features in two seconds on a local disk, and these targets are plans that are not measured yet.
+
+• Requirement verify_performance (Should have, Evidence Before Opinion): the target is to verify one million records in sixty seconds on a laptop-class machine with a solid-state disk.
+
+• Requirement audit_performance (Should have, Evidence Before Opinion): the target is to audit a model with five hundred input features in two seconds, excluding network time.
+
+• Requirement concurrency_safety (Must have, Append Only Never Edit): two writers appending to the same chain never both succeed, and the loser retries up to five times before exit code three.
+
+• Requirement authentication_and_roles (Must have, Fail Closed On Missing Evidence): the REST interface requires a bearer token (a signed text credential) or mutual Transport Layer Security (TLS, encrypted connection with certificates on both sides), with roles writer, reader, reviewer, and auditor.
+
+• Requirement secret_hygiene (Must have, Fail Closed On Missing Evidence): secrets are named by references and never stored in a record, a log, or a bundle, and the supported reference forms are secret:environment:NAME, secret:file:PATH, secret:google:PROJECT/NAME, secret:amazon:REGION/NAME, and secret:azure:VAULT/NAME.
+
+• Requirement observability (Should have, Evidence Before Opinion): the tool writes structured JSON logs, counters, and trace identifiers, and it never logs a secret.
+
+• Requirement single_program_file (Should have, Stand Alone): the program builds to one self-contained file with no runtime to install.
+
+• Requirement english_readable_code_compliance (Must have, Same Answer Everywhere): all code follows English Readable Code with a Purpose clause above every function, block, and line.
+
+• Requirement size_limits (Should have, Same Answer Everywhere): each source file has at most 500 lines and each function at most 50 lines.
+
+• Requirement licensing_and_versioning (Must have, Open Formats And Open Source First): the code is licensed Apache-2.0 and follows semantic versioning starting at 0.1.0.
+
+REST INTERFACE PATHS
+
+The REST path /v1/ledger/entries accepts POST with a feature manifest and statistics in the body, answers with a Hypertext Transfer Protocol (HTTP) status code (a number that says how a web request went) of 201 for new records, 200 for an unchanged result, 409 for a chain conflict, and 422 for a schema error.
+
+The path /v1/ledger/features/{feature_identifier}/history accepts GET with the same filters as the query command.
+
+The paths /v1/ledger/skew_records and /v1/ledger/signoffs accept POST, and /v1/ledger/audits and /v1/ledger/correlations accept POST with the same inputs as the matching commands.
+
+The paths /v1/ledger/verification, /v1/ledger/checkpoints/latest, /v1/schemas/{schema_name}, and /v1/health accept GET, and /v1/ledger/checkpoints accepts POST.
+
+Error responses use the error_response schema with a code, a message, and the exit code that the same failure gives on the command line.
+
+ACCEPTANCE CRITERIA
+
+Changing one character of any stored record makes verify_chain exit one and name the record.
+
+Deleting the last record of a chain makes verify_chain exit one because the latest checkpoint expects it.
+
+Recording a feature with a transform_hash that is not a sha256 value exits two.
+
+Auditing a model with one input lacking a baseline skew_record exits one with the finding missing_baseline_skew_record.
+
+Auditing the same model after a valid exception signoff exists exits zero and lists the finding as waived.
+
+Auditing with --as-of after the waiver expiry exits one with the finding waiver_expired.
+
+A backfill skew_record with a breach never raises a monitoring breach in query output unless --include-backfill is given.
+
+Two writers racing on one chain produce exactly one winner on every storage adapter.
+
+FAILURE MODES AND GUARDRAILS
+
+Backfill noise is handled by the is_backfill tag, which keeps backfills from polluting live serving skew views.
+
+Retention is guarded by WORM storage, and a ledger created with require_write_once will not start where immutability cannot be confirmed.
+
+Clock disagreement is guarded by taking recorded_at from the server clock, rejecting a time earlier than the previous record in the chain, and offering --as-of for reproducible audits.
+
+A partly failed write is guarded by writing each record as a separate create-if-absent object or one database transaction, so that no half-written record is ever visible.
+
+Opaque or unreadable statistics exit two and never record a guess.
+
+Reviewer text is plain text, and the ledger does not claim to know whether the named person is who they say they are unless a signature is present and require_signature is set.
+
+WAIVER RULES
+
+A waiver is an approval_signoff with scope exception, and it must name the reviewer who owns it, the role, a rationale, the waived_finding_type, an expires_at time, and an entry_identifier or model_identifier it covers.
+
+A waiver may last at most maximum_waiver_days from its policy, and the default is ninety days.
+
+An expired waiver is void, the finding becomes blocking again, and the audit adds the finding waiver_expired.
+
+A waiver is never edited or extended, and renewal is a new waiver, so every renewal stays in the history.
+
+A waiver cannot cover chain_broken or checkpoint_mismatch, because tamper evidence is never waivable.
+
+OPEN FORMAT OUTPUTS
+
+JSON is the format for every record, report, and REST body, and the schemas fix it.
+
+CSV is offered for query and bundles, and DOT is offered for the lineage graph, which shows entries as nodes and chain links as arrows.
+
+SARIF is offered for audit findings, with finding_type as the rule identifier and blocker, warning, and waived mapped to error, warning, and note.
+
+PORTABILITY REQUIREMENTS
+
+The authoritative stores are a local directory, PostgreSQL (including cloud-managed forms such as Cloud SQL, Amazon RDS, and Azure Database for PostgreSQL), and object storage in Google Cloud Storage, Amazon Simple Storage Service (S3), and Azure Blob Storage with Azure Data Lake Storage.
+
+Object stores append by creating each record as a new object only if it does not already exist, and this rule gives the same chain-conflict behavior on all three clouds.
+
+BigQuery, Redshift, and Synapse are view targets only, because they do not enforce uniqueness, and the Specification says so plainly.
+
+Secrets come from environment variables, Google Secret Manager, AWS Secrets Manager, or Azure Key Vault, and notifications are not sent by this tool.
+
+Continuous integration runs on GitHub Actions, Google Cloud Build, AWS CodeBuild, or Azure Pipelines using the same program.
+
+The compatibility matrix lists each feature against each platform, and at version one every cell reads not yet tested.
+
+LANGUAGE REACH TIERS
+
+The Contract Tier works from any language on the first day, through the command-line JSON interface, the published JSON schemas, and the REST interface.
+
+The Official Library Tier is thin libraries for Python (first), Java, JavaScript or TypeScript, Go, and C Sharp, each wrapping the command-line program and holding no decision logic.
+
+The Community Library Tier is libraries for other languages such as Scala, R, Kotlin, and C++, supported by the published contract.
+
+One shared conformance suite governs every library, and a library may claim support only when it returns answers identical to the core.
+
+SCOPE OF THE FIRST RELEASE
+
+In version 0.1.0 are record, record_skew, record_signoff, query, audit, verify_chain, create_checkpoint, export_bundle, verify_bundle, show_schema, initialize, and the local directory and PostgreSQL adapters.
+
+Also in version 0.1.0 are the correlate command, the serve command, one object store adapter proven first, and the neutral JSON and TFDV readers.
+
+Deferred and recorded are publish_views on all four warehouses, the remaining object store adapters, the dbt and OpenLineage readers, and the official libraries other than Python.
+
+Won't have this time are any editing command, any metric computation from raw data, and any alert dispatch.
+
+SUCCESS METRICS
+
+The Tamper Detection Measure becomes the metric that every one of the tamper cases in the conformance suite exits one.
+
+The Fail Closed Measure becomes the metric that every case in the missing-evidence set exits one.
+
+The Identical Answer Measure becomes the metric that every conformance output hash matches across the platforms that have been tested.
+
+ASSUMPTIONS AND DEPENDENCIES
+
+It is assumed that upstream tools already measure skew, and that teams can supply a transform hash from their build.
+
+The ledger depends on a storage platform that offers create-if-absent or unique constraints.
+
+OPEN QUESTIONS
+
+Should the ledger accept hash algorithms other than sha256, with the Owner as decider and an answer needed by 2027-01-31?
+
+Should signoffs require an Ed25519 signature by default, with the Owner as decider and an answer needed by 2027-01-31?
+

@@ -1,0 +1,399 @@
+3_Pseudocode_v1.txt
+Repository: feature-lineage-skew-ledger - Version 1 - 2026-12-23
+
+HOW TO READ THIS DOCUMENT
+
+This Pseudocode (an informal step-by-step outline of logic, written before real code) is written in English Readable Code (ERC, a precise form of English that can be translated mechanically into any programming language).
+
+It is a stand-alone ERC specification, so it has no Purpose clauses, and the Purpose clauses appear only in the real code, above every function, block, and line.
+
+Each function name starts with the whole-word name of the module that owns it, and every name is lowercase snake_case (whole words joined by underscores).
+
+A record is a ledger_entry, a skew_record, an approval_signoff, or a ledger_checkpoint as defined in the Specification, and a chain (a sequence of records in which each one holds the hash of the one before it) is named by a chain_family and a chain_key, and a hash (a short fixed-length fingerprint computed from content) is written as the text sha256, a colon, and 64 hexadecimal characters.
+
+The short names used here are JavaScript Object Notation (JSON), comma-separated values (CSV), Secure Hash Algorithm 256-bit (SHA-256), and Representational State Transfer (REST).
+
+A backfill (a re-run that recomputes old data) record carries is_backfill, a waiver (a time-limited written permission to break a rule) is an approval_signoff of scope exception, and a semantic version is a three-part label such as 2.1.0.
+
+THE HASHING AND CHAIN FUNCTIONS
+
+Define a function called canonical_json_serialize with parameter value that performs the following operations:
+
+Return the text of value with object keys sorted, no spaces outside text values, and numbers in their shortest exact form to the calling function.
+
+End the function definition.
+
+Define a function called content_addressing_compute_identifier with parameters record and identifier_field that performs the following operations:
+
+Create a text variable called trimmed_text with initial value the result of canonical_json_serialize applied to record with the field named identifier_field removed.
+
+Hash trimmed_text using SHA-256 algorithm and store the result in digest.
+
+Return the concatenation of sha256, a colon, and digest to the calling function.
+
+End the function definition.
+
+Define a function called hash_chain_append with parameters store, chain_family, chain_key, and record that performs the following operations:
+
+Create a number variable called attempt_count with initial value zero.
+
+While attempt_count is less than the configured maximum attempts, repeat the following steps:
+
+Call the function ledger_store_read_head with parameters store, chain_family, and chain_key.
+
+Set the sequence number of record to the head sequence number plus one, or to one if the head is empty, and set previous_record_identifier to the head identifier, or to null if the head is empty.
+
+If the recorded_at of record is earlier than the recorded_at of the head, then perform the following actions:
+
+Return the error clock_went_backwards to the calling function.
+
+End the conditional block.
+
+Set the identifier of record to the result of content_addressing_compute_identifier with parameters record and the identifier field of its family.
+
+Call the function ledger_store_append_if_absent with parameters store, chain_family, chain_key, the sequence number, and record.
+
+If the answer is appended, then perform the following actions:
+
+Return record to the calling function.
+
+End the conditional block.
+
+Set attempt_count to the sum of attempt_count and one.
+
+End the loop.
+
+Return the error chain_conflict to the calling function.
+
+End the function definition.
+
+Define a function called hash_chain_verify_chain with parameters store, chain_family, and chain_key that performs the following operations:
+
+Create a list variable called problems with initial value empty list.
+
+Create a text variable called expected_previous with initial value null.
+
+Create a number variable called expected_sequence with initial value one.
+
+For each record in the records of the chain read in order of sequence number, perform the following operations:
+
+Add a problem of type sequence_gap, link_broken, or content_changed to the end of problems for each of these that is true: the sequence number differs from expected_sequence, the previous_record_identifier differs from expected_previous, or the recomputed identifier differs from the stored identifier.
+
+Set expected_previous to the stored identifier of record and set expected_sequence to the sum of the sequence number of record and one.
+
+End the loop.
+
+Return problems to the calling function.
+
+End the function definition.
+
+Define a function called checkpoint_create with parameters store and signing_key_reference that performs the following operations:
+
+Create a list variable called chain_heads with initial value empty list.
+
+For each chain in the chains of the store sorted by family and then by key, add an item holding the family, the key, the head identifier, and the head sequence number to the end of chain_heads.
+
+Create a checkpoint record holding chain_heads, the total record count, the identifier of the latest checkpoint, and the current time.
+
+If signing_key_reference is given, then perform the following actions:
+
+Sign the canonical text of the checkpoint with the Ed25519 key returned by secret_resolution_read_secret and store the signature in it.
+
+End the conditional block.
+
+Return the result of hash_chain_append with the checkpoint family to the calling function.
+
+End the function definition.
+
+Define a function called checkpoint_verify with parameters store and checkpoint that performs the following operations:
+
+Create a list variable called problems with initial value empty list.
+
+For each head in the chain_heads of checkpoint, perform the following operations:
+
+Read the record at the position record_count in the chain named by head.
+
+Add a problem of type chain_truncated if no such record exists, or of type checkpoint_mismatch if its identifier differs from the head_identifier of head.
+
+End the loop.
+
+Return problems to the calling function.
+
+End the function definition.
+
+THE RECORDING FUNCTIONS
+
+Define a function called skew_evaluation_decide_verdict with parameters metric, baseline_value, observed_value, and threshold that performs the following operations:
+
+Create a number variable called compared_value with initial value observed_value.
+
+If metric is equal to missing_rate_delta, then perform the following actions:
+
+Set compared_value to the absolute value of the difference of observed_value and baseline_value.
+
+End the conditional block.
+
+If compared_value is greater than threshold, then perform the following actions:
+
+Return breach to the calling function.
+
+End the conditional block.
+
+Return pass to the calling function.
+
+End the function definition.
+
+Define a function called recording_append_skew_record with parameters store, entry, measurement, record_kind, options, and principal that performs the following operations:
+
+Create a number variable called threshold with initial value the threshold of measurement, or else the threshold for its metric in the audit policy.
+
+If threshold is missing, then perform the following actions:
+
+Return the error missing_threshold to the calling function.
+
+End the conditional block.
+
+Create a skew record holding the entry_identifier, the window, the numbers, record_kind, is_backfill, and the verdict from skew_evaluation_decide_verdict.
+
+Return the result of hash_chain_append with the skew record family and the feature_identifier to the calling function.
+
+End the function definition.
+
+Define a function called recording_record_features with parameters store, manifest, statistics, options, and principal that performs the following operations:
+
+Create a list variable called written_records with initial value empty list.
+
+Call the function input_readers_merge_sources with parameters manifest and options.
+
+For each feature in the merged feature list, perform the following operations:
+
+Return the error invalid_input if the transform_hash is not a valid sha256 hash or the feature_version is not a semantic version.
+
+Read the latest entry of the chain named by the feature_identifier.
+
+If that entry has the same subject fields as feature and force_new_entry is not true, then perform the following actions:
+
+Add that entry marked unchanged to the end of written_records.
+
+Skip to the next iteration of the loop.
+
+End the conditional block.
+
+Add the result of hash_chain_append for a new entry built from feature, options, the clock, and principal to the end of written_records.
+
+For each measurement in statistics that belongs to feature, add the result of recording_append_skew_record with the record kind baseline to the end of written_records.
+
+End the loop.
+
+Return written_records to the calling function.
+
+End the function definition.
+
+Define a function called recording_record_signoff with parameters store, request, policy, and principal that performs the following operations:
+
+If the scope of request is exception, then perform the following actions:
+
+Return the error invalid_waiver if reviewer, rationale, or waived_finding_type is missing, if expires_at is not later than now or is more than maximum_waiver_days away, or if the waived_finding_type is chain_broken or checkpoint_mismatch.
+
+End the conditional block.
+
+Return the result of hash_chain_append with the signoff family and the model_identifier to the calling function.
+
+End the function definition.
+
+THE AUDIT AND CORRELATION FUNCTIONS
+
+Define a function called waiver_find_valid with parameters store, model_identifier, entry_identifier, finding_type, and as_of that performs the following operations:
+
+For each signoff in the chain of the model_identifier, perform the following operations:
+
+If the scope is exception, the waived_finding_type equals finding_type, expires_at is later than as_of, and the signoff names no entry or names entry_identifier, then perform the following actions:
+
+Return signoff to the calling function.
+
+End the conditional block.
+
+End the loop.
+
+Return nothing to the calling function.
+
+End the function definition.
+
+Define a function called audit_gate_check_feature with parameters store, feature_reference, policy, and as_of that performs the following operations:
+
+Create a list variable called findings with initial value empty list.
+
+Resolve the entry as the pinned version, or else the latest entry that is not a backfill.
+
+If no entry is found or its transform_hash is empty or not a valid sha256 hash, then perform the following actions:
+
+Add a blocker finding of type missing_transform_hash to the end of findings.
+
+End the conditional block.
+
+Find the baseline skew records of the entry that are not backfills.
+
+If there are none, then perform the following actions:
+
+Add a blocker finding of type missing_baseline_skew_record to the end of findings.
+
+Otherwise, if any of them has the verdict breach, then perform the following actions:
+
+Add a blocker finding of type baseline_breach to the end of findings.
+
+End the conditional block.
+
+If any monitoring skew record of the entry that is not a backfill has the verdict breach, then perform the following actions:
+
+Add a warning finding of type monitoring_breach to the end of findings.
+
+End the conditional block.
+
+Return findings to the calling function.
+
+End the function definition.
+
+Define a function called audit_gate_audit_model with parameters store, model_identifier, inputs, policy, require_signoff, and as_of that performs the following operations:
+
+Create a list variable called findings with initial value empty list.
+
+Add a blocker finding of type chain_broken or checkpoint_mismatch for every problem returned by hash_chain_verify_chain on the chains that the inputs touch and by checkpoint_verify on the latest checkpoint.
+
+Resolve the input references from inputs, or else from every feature whose latest entry names model_identifier as consumer.
+
+If there are no input references, then perform the following actions:
+
+Add a blocker finding of type no_input_features_found to the end of findings.
+
+End the conditional block.
+
+For each reference in the input references, add every finding returned by audit_gate_check_feature to the end of findings.
+
+For each blocker finding that may be waived, perform the following operations:
+
+Call the function waiver_find_valid with the entry, the finding type, and as_of.
+
+If a waiver is returned, then perform the following actions:
+
+Set the severity of the finding to waived and store the waiver identifier in it.
+
+Otherwise, if an expired waiver exists for that finding, then perform the following actions:
+
+Add a blocker finding of type waiver_expired to the end of findings.
+
+End the conditional block.
+
+End the loop.
+
+If require_signoff is true, then perform the following actions:
+
+For each scope in the required scopes of policy, add a blocker finding of type missing_signoff to the end of findings when no signoff of that scope for model_identifier has an expires_at later than as_of.
+
+End the conditional block.
+
+Create a text variable called verdict with initial value allow.
+
+If any finding has the severity blocker, then perform the following actions:
+
+Set verdict to block.
+
+End the conditional block.
+
+Return the audit report holding verdict, findings, and as_of to the calling function.
+
+End the function definition.
+
+Define a function called drift_correlation_correlate with parameters store, model_identifier, regressed_at, and lookback_days that performs the following operations:
+
+Create a list variable called candidates with initial value empty list.
+
+For each pair of neighboring entries in the chain of every feature that names model_identifier as consumer, perform the following operations:
+
+If the later entry is not a backfill and was recorded within lookback_days before regressed_at, then perform the following actions:
+
+Add a candidate holding both versions, the commit_hash, whether the transform_hash changed, and the count of breach verdicts in the window to the end of candidates.
+
+End the conditional block.
+
+End the loop.
+
+Sort candidates by changed transform hash first, then by breach count descending, then by recorded_at latest first, then by feature_identifier ascending.
+
+Return the correlation report holding candidates and the caution text to the calling function.
+
+End the function definition.
+
+Define a function called history_query_query_feature with parameters store, feature_identifier, and filters that performs the following operations:
+
+Read the entries of the chain in order, and remove entries outside the since and until times and backfill entries unless include_backfill is true.
+
+For each remaining entry, attach a summary holding the baseline record, the monitoring count, the breach count, and the latest verdict.
+
+Return the history response to the calling function.
+
+End the function definition.
+
+THE OUTPUT, BUNDLE, AND SERVICE FUNCTIONS
+
+Define a function called report_rendering_render_sarif with parameter report that performs the following operations:
+
+Return a Static Analysis Results Interchange Format document with one result per finding, whose rule identifier is the finding type and whose level is error for blocker, warning for warning, and note for waived, to the calling function.
+
+End the function definition.
+
+Define a function called audit_bundle_export with parameters store, filters, and destination that performs the following operations:
+
+Write the history of every selected feature as JSON and, if asked, as CSV, together with the selected skew records, signoffs, the latest checkpoint, and a verification report.
+
+Create a manifest listing the name and the SHA-256 hash of every file written, and sign it if a signing key is configured.
+
+Return the manifest to the calling function.
+
+End the function definition.
+
+Define a function called audit_bundle_verify with parameters bundle_location and public_key that performs the following operations:
+
+Return a problem for each file named in the manifest whose hash differs, and for any bad manifest signature, checkpoint signature, or chain link, checked against public_key, to the calling function.
+
+End the function definition.
+
+Define a function called warehouse_views_publish_views with parameters store and target that performs the following operations:
+
+Create or replace read-only views named entries, skew_records, signoffs, and checkpoints at target from the result of ledger_store_read_all_records.
+
+End the function definition.
+
+Define REST API endpoint /v1/ledger/entries that handles POST requests by calling authentication_check_role and then recording_record_features.
+
+Define REST API endpoint /v1/ledger/features/{feature_identifier}/history that handles GET requests by calling history_query_query_feature.
+
+Define REST API endpoint /v1/ledger/audits that handles POST requests by calling audit_gate_audit_model.
+
+Define a function called command_line_run with parameter arguments that performs the following operations:
+
+Call the function ledger_store_open with parameter the ledger location from the configuration.
+
+If opening the store fails, then perform the following actions:
+
+Return exit code three to the calling function.
+
+End the conditional block.
+
+Call the function that matches the command name, and display its result to the console in the requested format.
+
+If the error is invalid_input, missing_threshold, or invalid_waiver, then perform the following actions:
+
+Return exit code two to the calling function.
+
+End the conditional block.
+
+If the result is an audit report with verdict block or a list of problems that is not empty, then perform the following actions:
+
+Return exit code one to the calling function.
+
+End the conditional block.
+
+Return exit code zero to the calling function.
+
+End the function definition.
+

@@ -1,0 +1,179 @@
+5_Refinement_v1.txt
+Repository: feature-lineage-skew-ledger - Version 1 - 2026-12-23
+
+PURPOSE OF THIS DOCUMENT
+
+This Refinement is the plan for improving the Feature Lineage Skew Ledger through repeated cycles of testing and revision, and it is a plan only, because no code exists yet.
+
+Test-driven development (TDD, the practice of writing a test that fails first, then writing just enough code to make it pass, then cleaning up) is used in both of its schools, as the Constitution requires.
+
+THE TWO TEST SCHOOLS AND WHERE EACH IS USED
+
+The Chicago School (also called the classicist style) checks the resulting answer with real collaborating parts and few or no mocks, and it is used for the core logic, where calculations and rules are best judged by their results.
+
+The London School (also called the mockist style) tests one unit alone, with mocks (stand-in fake collaborators), and it is used at the boundaries, where the code meets something slow, costly, random, or outside our control.
+
+A real in-memory implementation of the ledger_store interface is not a mock, so tests that use it are Chicago tests.
+
+CHICAGO STYLE TESTS PLANNED
+
+The canonical_json tests give known inputs, including out-of-order keys, unusual numbers, and non-English text, and check the exact output bytes.
+
+The content_addressing tests check that the same record gives the same identifier and that changing any field changes the identifier.
+
+The hash_chain tests append records to the in-memory store and check sequence numbers, links, and identifiers, and they then change one stored record, remove one, insert one, and swap two, and check that verify reports each by name.
+
+The checkpoint tests check that a truncated chain is caught only because a checkpoint exists, and that a signed checkpoint with a wrong key fails.
+
+The skew_evaluation tests check the verdict for every metric at, just below, and just above the threshold, and check the absolute-difference rule of missing_rate_delta.
+
+The waiver tests check a valid waiver, an expired waiver, a waiver for another entry, a waiver longer than the maximum, and a waiver for a finding that can never be waived.
+
+The audit_gate tests build small ledgers in memory and check every finding type, the allow or block verdict, and the exit code.
+
+The drift_correlation tests check the fixed ranking rule with ties, with no transitions, and with backfill entries in the window.
+
+The history_query and report_rendering tests check that every output format is byte-identical across repeated runs.
+
+The audit_bundle tests export a bundle, verify it, change one byte of one file, and check that verify_bundle names the file.
+
+Property-based tests (tests that generate thousands of random inputs) check that any random single edit to any record is detected, and that canonical output never depends on key order.
+
+LONDON STYLE TESTS PLANNED
+
+The storage_object_store tests use a mock of object_store_operations to check that exactly one create-if-absent request is sent per append, that an already_exists answer becomes chain_conflict after the configured retries, and that head discovery probes in the doubling-then-halving order.
+
+The platform_google_cloud, platform_amazon_web_services, and platform_microsoft_azure tests replay recorded request and response pairs, and check headers, preconditions, and error mapping, with no network.
+
+The storage_postgresql tests use a mock database connection to check the statements sent, and the real database is exercised in the platform tests below.
+
+The clock_source tests use a fixed clock to check that recorded_at is taken from the clock, and that a clock going backwards is refused.
+
+The secret_resolution tests use mock providers to check that each reference form calls the right provider and that no secret reaches a log or error.
+
+The authentication and rest_service tests use a mock token verifier to check each role, each refusal, and that recorded_by comes from the caller.
+
+The input_readers tests use sample files from each source and check the extracted fields, and they are Chicago style for parsing and London style for any file system access.
+
+THE CONFORMANCE TEST SUITE
+
+The conformance suite is a fixed set of cases, each holding an input folder, a command line, the expected JavaScript Object Notation (JSON) output, the expected exit code, and the hash of the expected output.
+
+The case groups are tamper_detection, missing_evidence, waivers, backfill, concurrency, deterministic_output, input_formats, location_forms, and library_parity.
+
+Every official library must run the whole suite and return answers identical to the core before it may claim support, as The Language Reach Commandment requires.
+
+The suite is run against the local directory, PostgreSQL (an open source database), and each of the three clouds, and the results are written to the compatibility matrix.
+
+Each platform run uses the same cases and the same expected output hashes, and a mismatch on one platform fails that platform and not the others.
+
+THE PLATFORM TEST PLAN
+
+The open source path is tested with a local directory and a PostgreSQL container, and it needs no cloud account.
+
+Google Cloud Platform is tested with a Cloud Storage bucket that has a retention lock and a Secret Manager secret, and with a BigQuery dataset for views.
+
+Amazon Web Services is tested with an S3 bucket that has Object Lock, a Secrets Manager secret, and a Redshift database for views.
+
+Microsoft Azure is tested with a Blob Storage container with immutable storage, a Key Vault secret, and a Synapse database for views.
+
+A platform is listed as supported only after its tests pass, and a partial run is reported as partial.
+
+EDGE CASES TO COVER
+
+Cover the case of an empty feature manifest, a manifest with a duplicate feature, and a feature with no version.
+
+Cover the case of a semantic version with a build suffix, a version that goes down, and a version re-recorded with a different transform_hash.
+
+Cover the case of a commit_hash that is missing, and an artifact_location of every accepted form and of one unsupported form.
+
+Cover the case of statistics for a feature that is not in the manifest, a manifest feature with no statistics, and a statistic with no threshold.
+
+Cover the case of a skew window whose end is before its start, a window that overlaps another, and a window in the future.
+
+Cover the case of a backfill that finishes after live records for the same version.
+
+Cover the case of two writers at the same instant, a writer that dies after a partial upload, and a store that reports success but loses the object.
+
+Cover the case of a clock that jumps back, a waiver that expires during an audit, and an --as-of time earlier than the record.
+
+Cover the case of very long feature names, non-English text, and very large statistics files.
+
+Cover the case of a model with five hundred input features, and a model with none.
+
+Cover the case of a bundle exported while writes continue.
+
+PERFORMANCE TARGETS AND HOW THEY ARE MEASURED
+
+The targets are the ones in the Specification, and none has been measured yet.
+
+Appending one thousand features should take at most two seconds on a local disk, and the benchmark reports the median and the slowest ten percent over twenty runs.
+
+Verifying one million records should take at most sixty seconds on a laptop-class machine with a solid-state disk.
+
+Auditing a model with five hundred input features should take at most two seconds excluding network time.
+
+Each benchmark is run on the same machine and reported with the machine description, and a regression of more than ten percent fails the build.
+
+QUALITY RULES CHECKED AT THE GATE
+
+Every source file has at most 500 lines and every function at most 50 lines, and a script checks both.
+
+No secret is written in code, and a scanner checks every change.
+
+Every input is validated before it is trusted, and a test exists for each validation.
+
+An Annotation Verification check confirms that every function, block, and line of Rust code has a comment with a Purpose clause above it, as The English Readable Code Commandment requires.
+
+A formatter and a linter run on every change, and warnings fail the build.
+
+THE RISK REGISTER
+
+The risk that object stores differ in how they honor create-if-absent has high impact and medium likelihood, and the mitigation is a capability probe at ledger_store_open and a platform test of two racing writers.
+
+The risk that the chain is cut at the tail has high impact and medium likelihood, and the mitigation is frequent signed checkpoints, with the checkpoint_cadence refinement below tracking how old a checkpoint may be.
+
+The risk that teams record transform_hash values that are not trustworthy has high impact and medium likelihood, and the mitigation is to state plainly that the ledger records what it is given, and to allow signed signoffs.
+
+The risk that input formats change, such as TensorFlow Data Validation (TFDV) or Evidently output, has medium impact and high likelihood, and the mitigation is versioned readers and the neutral JSON format.
+
+The risk that a cloud cannot prove write-once behavior has medium impact and low likelihood, and the mitigation is to refuse to start when require_write_once is set.
+
+The risk that audit rules are too strict or too loose for a team has medium impact and high likelihood, and the mitigation is the audit_policy file and waivers.
+
+The risk that the correlation is mistaken for proof has medium impact and medium likelihood, and the mitigation is the caution text in every correlation report.
+
+The risk that the single small team cannot test four platforms has medium impact and medium likelihood, and the mitigation is to report each platform honestly as tested or not tested.
+
+THE PHASE GATE CHECKLIST
+
+The Definition gate asks that the concept is in one or two sentences, the audience and problem are named, non-goals are listed, principles are written, success measures are checkable, a conceptual owner is named, and the document is short, and the status is met by the Definition.
+
+The Specification gate asks that every requirement has a priority and a judging test, every requirement traces to a principle, the first release is drawn, the metrics are measurable, and every open question has an owner and a date, and the status is met by the Specification.
+
+The Pseudocode gate asks that every Must have requirement has its logic in plain language, tests are planned, and no real programming code has crept in, and the status is met except that the tests are planned here and not yet written.
+
+The Architecture gate asks that components and interfaces are defined, each hard decision is hidden in one module, the technology is justified, and the design is checked against the team, and the status is met by the Architecture.
+
+The Refinement gate asks that tests pass in both schools, every Must have requirement is implemented, the quality rules are met, and the Definition is re-read, and the status is not met, because no code or test exists.
+
+The Definition re-read for this version confirms the concept and changes nothing, and the change log in the Definition is unchanged.
+
+The Completion gate and the Demonstration gate are described in their own documents, and neither is met.
+
+THE TRACKED REFINEMENTS LIST
+
+The refinement hash_algorithm_agility asks whether other hash algorithms should be allowed, and it is open.
+
+The refinement signature_default asks whether signoffs should require signatures by default, and it is open.
+
+The refinement checkpoint_cadence asks how often checkpoints should be made and how old a checkpoint may be before an audit fails, and it is open.
+
+The refinement warehouse_ledger_store asks whether any warehouse can become an authoritative store, and it is open.
+
+The refinement pagination_and_streaming asks how very large histories are returned, and it is open.
+
+The refinement foreign_function_interface asks when the Rust library should be offered through a C-compatible interface (a standard way for different languages to call each other), and it is open.
+
+The refinement multi_tenant_ledgers asks whether one service should host many ledgers, and it is open.
+

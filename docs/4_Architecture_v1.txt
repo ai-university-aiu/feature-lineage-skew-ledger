@@ -1,0 +1,197 @@
+4_Architecture_v1.txt
+Repository: feature-lineage-skew-ledger - Version 1 - 2026-12-23
+
+PURPOSE OF THIS DOCUMENT
+
+This Architecture describes the internal structure of the Feature Lineage Skew Ledger, meaning its parts (components), the boundaries between the parts (interfaces), and the technology chosen for each.
+
+The ledger is an append-only ledger (a record book where records are only added at the end) written in Rust (a programming language prized for speed and memory safety), and the structure below serves the principles in the Definition.
+
+THE CRATE LAYOUT
+
+A crate is Rust's word for a package of code, and this tool is one crate named feature_lineage_skew_ledger that holds one library and one command-line program.
+
+The library lives in src/lib.rs and holds all behavior, so every library consumer and the program run exactly the same code.
+
+The command-line program lives in src/main.rs and does nothing except read the arguments, call command_line_run, and return the exit code.
+
+Each module is a file in src, and a module that grows beyond 500 lines becomes a folder of smaller files.
+
+The tests live in the tests folder, the published JavaScript Object Notation (JSON) schema files live in the schemas folder, the conformance cases live in the conformance folder, and the seven documents live in the docs folder.
+
+Optional platform support is switched on by named Cargo features (Cargo is Rust's build tool), called platform_google_cloud, platform_amazon_web_services, and platform_microsoft_azure, so that a plain build carries no cloud code at all.
+
+THE MODULES AND THE DECISION EACH ONE HIDES
+
+Each module hides one hard or changeable decision behind a stable interface, an idea called information hiding.
+
+The module data_model holds the record structures and hides how fields are named and ordered.
+
+The module canonical_json hides how text is made byte-for-byte reproducible.
+
+The module content_addressing hides which hash algorithm names records.
+
+The module hash_chain hides how links are made, checked, and retried.
+
+The module checkpoint hides how chain heads are gathered and signed.
+
+The module ledger_store defines the storage interface and hides everything about where records live.
+
+The module storage_local_directory hides the folder layout and file permissions.
+
+The module storage_postgresql hides the table layout and the database permissions.
+
+The module storage_object_store hides how a create-if-absent object write becomes an append.
+
+The module platform_google_cloud hides Google Cloud Storage requests, Google Secret Manager requests, and BigQuery calls.
+
+The module platform_amazon_web_services hides Amazon Simple Storage Service (S3) requests, AWS Secrets Manager requests, and Redshift calls.
+
+The module platform_microsoft_azure hides Azure Blob Storage requests, Azure Key Vault requests, and Azure Synapse Analytics calls.
+
+The module warehouse_views hides how read-only views are written to each warehouse.
+
+The module secret_resolution hides where secrets come from.
+
+The module input_readers hides the formats of the TensorFlow Data Validation (TFDV), Evidently, neutral JSON, OpenLineage, and dbt (data build tool) inputs.
+
+The module skew_evaluation hides the verdict rule for each metric.
+
+The module recording hides the order of work when features, skew, and signoffs are appended.
+
+The module waiver hides what makes a waiver valid.
+
+The module audit_gate hides which findings exist and which can be waived.
+
+The module drift_correlation hides the ranking rule for candidate transitions.
+
+The module history_query hides filtering and summary rules.
+
+The module report_rendering hides the table, comma-separated values (CSV), DOT (a plain-text diagram description language), and Static Analysis Results Interchange Format (SARIF) layouts.
+
+The module audit_bundle hides the bundle folder layout and the manifest.
+
+The module rest_service hides the web framework and the route table.
+
+The module authentication hides how tokens and certificates are checked and how roles are assigned.
+
+The module error_model hides the mapping from errors to exit codes and web status codes.
+
+The module observability hides logging, metrics, and tracing.
+
+The module schema_publication hides how JSON schema files are generated and served.
+
+The module clock_source hides the real clock so that tests can use a fixed one.
+
+The module configuration hides the order of flags, environment variables, and configuration file values.
+
+The module command_line hides argument parsing and the command table.
+
+THE DATA FLOW
+
+In the recording path, command_line passes the arguments to configuration, input_readers parse the manifest and statistics, recording builds the records, hash_chain links them, and ledger_store appends them through one adapter.
+
+In the audit path, audit_gate asks ledger_store for the latest entries, skew records, signoffs, and checkpoint, asks hash_chain and checkpoint to verify them, asks waiver about exceptions, and returns an audit report to report_rendering.
+
+In the verification path, hash_chain walks every chain, checkpoint compares the heads, and the result goes to report_rendering.
+
+In the query and correlation path, history_query and drift_correlation only read, and they never write.
+
+Only recording, checkpoint, and the signoff path of recording ever write, and no module has any edit or delete operation.
+
+THE STORAGE ADAPTER DESIGN
+
+The module ledger_store defines these operations: ledger_store_open, ledger_store_read_head, ledger_store_append_if_absent, ledger_store_read_chain, ledger_store_list_chains, ledger_store_read_all_records, and ledger_store_describe_capabilities.
+
+The operation ledger_store_append_if_absent writes a record at a chain position only if that position is empty, and it answers appended or already_exists, and this one operation is what makes concurrent writers safe.
+
+The local directory adapter stores each record as one file named by chain family, chain key, and a zero-padded sequence number, creates it with the exclusive-create flag, and then marks it read-only.
+
+The PostgreSQL adapter stores records in one insert-only table whose primary key is chain family, chain key, and sequence number, and it expects a database role with no update or delete permission and also installs a trigger that rejects both.
+
+The object store adapter writes each record as one object, using the create-if-absent precondition of each cloud: if-generation-match zero on Google Cloud Storage, if-none-match on Amazon S3, and if-none-match on Azure Blob Storage.
+
+The object store adapter finds a chain head by testing whether a position exists, first by doubling and then by halving, so it needs only a logarithmic number of requests and needs no mutable pointer.
+
+Write-once-read-many (WORM, storage that cannot be changed until a retention period ends) is checked by ledger_store_describe_capabilities, which looks for S3 Object Lock, a Google Cloud Storage bucket retention lock, or Azure immutable blob storage, or for read-only file marks on a local directory.
+
+The warehouse targets are written by warehouse_views using each platform adapter, and they are never the authoritative store.
+
+THE PLATFORM ADAPTER DESIGN
+
+The core modules never import a vendor software development kit (SDK, a code library a vendor supplies), and they only see the small interfaces object_store_operations, secret_operations, and warehouse_operations.
+
+Each platform module implements those three interfaces using open web requests with signed headers and no vendor library in the core, and a new platform is added by writing one new module.
+
+A location text is parsed once by configuration into local_path, google_object, amazon_object, azure_object, or postgresql_connection, and nothing after that point looks at the text again.
+
+The open source software path is the local directory and PostgreSQL pair with environment-variable secrets, and it needs no cloud account.
+
+THE REPRESENTATIONAL STATE TRANSFER (REST) INTERFACE
+
+The interface is built with the tokio asynchronous runtime and the axum web framework, and it only calls library functions, so the REST paths behave exactly like the commands.
+
+A request is checked for a bearer token (a signed text credential) whose signature is verified against a configured JSON Web Key Set, or for a client certificate under mutual Transport Layer Security (TLS, an encrypted connection with certificates on both sides).
+
+The roles are writer for entries and skew records, reviewer for signoffs and checkpoints, reader for history and correlation, and auditor for audits, verification, and bundles.
+
+The recorded_by field is always taken from the verified caller and never from the request body.
+
+An OpenAPI description (a standard machine-readable description of web interfaces) is generated from the same schemas as the command-line output.
+
+THE ERROR MODEL
+
+Every function returns a result that holds either a value or a ledger_error, and nothing panics on bad input.
+
+The error kinds are invalid_input, missing_threshold, invalid_waiver, unknown_schema, configuration_error, storage_unavailable, chain_conflict, clock_went_backwards, authentication_failed, permission_denied, and internal_error.
+
+The kinds invalid_input, missing_threshold, invalid_waiver, unknown_schema, and configuration_error map to exit code two and to web status 422 or 404.
+
+The kinds storage_unavailable, chain_conflict, and clock_went_backwards map to exit code three and to web status 503 or 409.
+
+The kind internal_error maps to exit code four and web status 500, and failed gates and failed verifications are results rather than errors, so they map to exit code one.
+
+Every error carries a stable code, a plain message, and the record or field involved, and it never carries a secret.
+
+THE SECURITY DESIGN
+
+The ledger stores no feature values and no training data, which limits what a leak could reveal.
+
+Secrets are read only through secret_resolution, held in memory for the shortest time, and removed from every log and error text.
+
+Input parsers only read data and never run code found in an input, and every input has a size limit.
+
+Signoffs and checkpoints may carry an Ed25519 digital signature (a standard way to prove who wrote something and that it was not changed), and the policy can make the signature required.
+
+Dependencies are pinned by a lock file, scanned for known flaws on every change, and released with published hashes so that users can verify the program.
+
+THE OBSERVABILITY DESIGN
+
+Logs are structured JSON lines with a request identifier, the principal, the command, the chain key, and the outcome.
+
+Counters and timers are offered in the open Prometheus text format and through the OpenTelemetry standard (two open standards for metrics and traces), and the serve command also offers a health path.
+
+Every append writes one log line that names the new record identifier, which gives a second, independent trail beside the ledger.
+
+HOW THE THIN LIBRARIES WRAP THE COMMAND-LINE PROGRAM
+
+Each official library for Python, Java, JavaScript or TypeScript, Go, and C Sharp starts the feature_lineage_skew_ledger program with the right flags, sends JSON in, reads JSON out, and turns the exit code and the error_response into a native error type.
+
+A library contains no decision logic, no hashing, and no verdict rule, and it bundles the JSON schema files so that a caller can check data before sending it.
+
+A library may instead call the REST interface through a generated client when the caller runs the service, and it may later call the library through a C-compatible interface (a standard way for different languages to call each other) without changing its public functions.
+
+The shared conformance suite runs every library against the same cases and compares its answers with the core.
+
+THE ARCHITECTURE REFLECTION
+
+One crate was chosen over a workspace of many crates because the tool is small, and because one crate keeps the build, the tests, and the release simple for a very small team.
+
+One hash chain per feature, per model, and per record family was chosen over one global chain because a global chain would make every writer wait for every other writer.
+
+The create-if-absent write was chosen over locks because locks cost a coordination service on each cloud, while the precondition is a single request that every platform already offers.
+
+Tail truncation (cutting recent records off a chain) is the weakness of any chain, and the signed checkpoint is the answer to it.
+
+The architecture has been checked against the team that will build it, which is a very small team working with AI coding assistants, and this is why modules are small and the interfaces are narrow.
+
