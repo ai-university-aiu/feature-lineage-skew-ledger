@@ -1,5 +1,7 @@
 <h1 align="center">Feature Lineage Skew Ledger</h1>
 
+<p align="center">Founder: D. R. Dison (https://www.linkedin.com/in/d-r-dison)</p>
+
 <p align="center">
   <img src="https://img.shields.io/badge/license-Apache--2.0-blue?style=for-the-badge" alt="license Apache--2.0">
   <img src="https://img.shields.io/badge/language-Rust-orange?style=for-the-badge" alt="language Rust">

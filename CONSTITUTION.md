@@ -278,6 +278,28 @@ What this means, in plain terms:
 
 • This commandment applies the organization-wide whole-word naming rule to the six repositories, and where the two differ, the stricter one governs.
 
+THE FOUNDER'S-NAME-AND-LINK COMMANDMENT
+
+Every public GitHub entry for the six tools shall be marked with the Founder's name and link, in exactly this form:
+
+Founder: D. R. Dison (https://www.linkedin.com/in/d-r-dison)
+
+A reader who finds any of the six tools should be able to see at once who founded it and where to find the Founder, without searching.
+
+What this means, in plain terms:
+
+• The line appears word for word, with no change to the spelling, spacing, or link, on every public GitHub entry for the six tools. A public entry is anything a visitor can see on GitHub, including the repository front page file (README.md), the repository description shown beside the code, and the notes of every release.
+
+• In README.md the line sits near the top, under the title, where a visitor sees it first.
+
+• In the repository description, which is short, the line goes at the end after the one-sentence summary.
+
+• The line is added to every new public entry when it is created, and a public entry that lacks it is out of compliance until it is added.
+
+• The line names the Founder and links to the Founder's LinkedIn page. It is not a list of the Founder's published works, which the organization-wide policies keep in one place only, and it is not the author line that every paper carries.
+
+• This commandment governs the six repositories of this constitution. It does not by itself change any other ai-university-aiu repository.
+
 EXCEPTIONS
 
 An exception to any commandment of this constitution is allowed only by a written waiver that names an owner and an expiry date.
@@ -301,6 +323,8 @@ CHANGE LOG
 • 2026-12-23: Rust translation rules added to the specification, and the governing file is now English_Readable_Code_v9.txt.
 
 • 2026-12-23: Rust translations added for all composite operations and Rust crate mappings for all library operations, and the governing file is now English_Readable_Code_v10.txt.
+
+• 2026-12-23: The Founder's-Name-And-Link Commandment added at the Owner's instruction, D. R. Dison. Every public GitHub entry carries the exact Founder line.
 
 • 2026-12-23: The Whole-Word Commandment added at the Owner's instruction, D. R. Dison. The short seed names (tpg, flsl, abm, sgg, cta, opfp) are retired.
 
