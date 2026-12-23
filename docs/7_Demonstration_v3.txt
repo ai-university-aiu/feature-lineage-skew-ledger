@@ -1,0 +1,160 @@
+7_Demonstration_v3.txt
+Repository: feature-lineage-skew-ledger - Version 3 - 2026-12-23
+
+STATUS OF THIS DOCUMENT
+
+Everything in this Demonstration was actually run on one Linux machine with the release program, using the sample files in the conformance folder, and the output shown is abbreviated where noted.
+
+The scenarios for Google Cloud Platform, Amazon Web Services, and Microsoft Azure were NOT RUN, because no cloud account was used, and the scenarios for managed PostgreSQL, the REST service, and the Python library were NOT run, because those parts are NOT BUILT.
+
+A demonstration (a showing of what a finished system can actually do) is measured against the success measures in the Definition.
+
+THE SAMPLE DATA
+
+The sample uses invented data with the features user_age, account_tenure_months, and plan_type and a model named churn_v4.
+
+The files are in the conformance/inputs folder: two feature manifests, statistics in neutral JSON, Evidently JSON, and TensorFlow Data Validation text, and a monitoring statistics file with a breach.
+
+The commands below were run from the conformance folder with the program built by cargo build --release, using the fixed clock flag --as-of so that the output is the same every time.
+
+SCENARIO ON AN ORDINARY COMPUTER WITH OPEN SOFTWARE
+
+The command initialize --ledger LEDGER --as-of 2026-12-23T09:00:00Z printed the ledger metadata and a genesis checkpoint and exited 0.
+
+The command record --feature-manifest inputs/manifest_v1.json --stats inputs/statistics_neutral.json --consumer-model-identifier churn_v4 printed JSON that began with the text records, then family ledger_entry, then the stored entry for account_tenure_months, and exited 0.
+
+The command create_checkpoint exited 0 and printed a checkpoint whose chain_heads begin with the chain ledger_entry account_tenure_months.
+
+The command query --feature user_age --format table printed these two lines.
+
+feature: user_age
+
+1.0.0 | 2026-12-23T10:00:00Z | backfill=false | breaches=0 | latest=pass
+
+The command audit --model-identifier churn_v4 --require-signoff --format table with --as-of 2026-12-23T12:00:00Z exited 1 and printed these lines.
+
+model: churn_v4
+
+as_of: 2026-12-23T12:00:00Z
+
+verdict: block
+
+blocker | missing_signoff |  | no valid signoff of scope pre_production exists
+
+The command record_signoff with the reviewer alice_example, the scope pre_production, and an expiry of 2027-03-01T00:00:00Z exited 0.
+
+The same audit with --as-of 2026-12-23T14:00:00Z then exited 0 and printed the verdict allow.
+
+The command verify_chain exited 0 and printed a report with 8 chains checked, 9 records checked, no problems, and the verdict pass.
+
+SCENARIO OF TAMPER DETECTION
+
+The conformance case tamper_detection_edit changes the text nightly_features to nightly_featurez inside the stored file of the first user_age entry, and then runs verify_chain.
+
+The command exited 1 and printed a problem of type content_changed for chain user_age at position 1, with the stored identifier of that record.
+
+The audit of churn_v4 in the same case exited 1 with a finding of type chain_broken that names the same record.
+
+The case tamper_detection_truncate deletes the only skew record of plan_type, which is the newest record of its chain, and then runs verify_chain.
+
+The command exited 1 and printed a problem of type chain_truncated, because the checkpoint expected the record.
+
+The case tamper_detection_insert copies a stored record to the next position of its chain, and verify_chain exited 1 with the problems link_broken and sequence_gap.
+
+The scenario of restoring the files was not run as a conformance case.
+
+SCENARIO OF THE GATE AND THE WAIVER
+
+The case missing_evidence records the manifest with statistics for only two of the three features, and the audit exited 1 with the finding missing_baseline_skew_record for plan_type.
+
+The case waivers then records an exception signoff for missing_baseline_skew_record that expires on 2026-12-28, and the audit with --as-of 2026-12-24T00:00:00Z exited 0 and listed the finding with the severity waived.
+
+The audit with --as-of 2026-12-29T00:00:00Z exited 1 and listed the original finding as a blocker together with a blocker named waiver_expired.
+
+A waiver for chain_broken exited 2, and a waiver that lasts longer than ninety days exited 2.
+
+SCENARIO OF BACKFILL
+
+The case backfill records a breaching monitoring measurement with the --is-backfill flag.
+
+The default query showed breaches=0 and the query with --include-backfill showed breaches=1.
+
+The audit exited 0 with no findings, and after a live breaching record the audit still exited 0 and printed a warning of type monitoring_breach.
+
+SCENARIO OF DRIFT HISTORY CORRELATION
+
+The case correlation records the second manifest, in which user_age moves to version 1.1.0 with a changed transform hash and commit hash, and then a breaching monitoring measurement.
+
+The command correlate --regressed-at 2026-12-28T00:00:00Z --lookback-days 7 printed one candidate for user_age from 1.0.0 to 1.1.0 with transform_hash_changed true and breach_count 1.
+
+Every correlation report carries the caution that the list holds candidates and not proven causes.
+
+SCENARIO OF BUNDLES
+
+The case bundle exports a bundle, and verify_bundle exited 0 with no problems.
+
+After one word inside entries.json was changed, verify_bundle exited 1 and named the file entries.json with the problem file_changed.
+
+A separate test signs a checkpoint with a key given as a secret reference of the file form, and verify_bundle accepts the right public key and exits 1 for another key.
+
+SCENARIO OF LOCATION FORMS AND UNBUILT PARTS
+
+The command verify_chain with a postgresql:// location exited 3 with a message that the adapter is not built.
+
+The command verify_chain with the location s3://example-bucket/ run with the program built with the default features exited 3 and printed the line error: storage_unavailable: this storage adapter is not built in version 0.1.0; use a local path (s3), which is exactly the behavior of the first release.
+
+The same program built with the default features, given gs://example-bucket/a/../b, exited 3 and printed a message that the location path must not hold empty, dotted, percent-coded, backslash, or control segments, and then the location.
+
+The same program, given abfss://container/path, exited 3 and printed a message that the location must be abfss://container@account.dfs.core.windows.net/path, because the short form is not defined.
+
+The program built with all three flags printed the same two messages for the dotted and the short forms and also exited 3.
+
+The commands serve and publish_views each exited 2 with a message that they are not built.
+
+SCENARIO OF THE CLOUD ADAPTERS ON A SIMULATED STORE
+
+The cloud adapters could not be demonstrated on a real cloud, because no account, no credential, and no network call were used.
+
+The test same_input_through_three_cloud_forms_matches_the_local_folder records two features with two baseline measurements into a local directory, and then records the same input through a gs://example-bucket/ledgers/main location, an s3://example-bucket/ledgers/main/ location, and an abfss://container@account.dfs.core.windows.net/ledgers/main location, each backed by the simulated InMemory store of the object_store crate.
+
+The list of chains and the text of every record read back from each of the three simulated ledgers was identical to that of the local directory, and the test passed.
+
+The test requests_name_exactly_the_expected_paths uses a hand-written logging fake and showed that an append made exactly one request, a create-only put of the object ledgers/main/records/ledger_entry/user_age/000000000001.json, and that reading a record made a size request and then a body request for that same path.
+
+The test an_oversized_object_is_refused_before_it_is_read showed that with a limit of 10 bytes only the size request was sent, and the read failed with exit code three and the location s3://bucket/big.
+
+The test failures_map_to_exit_code_three_name_the_location_and_hide_secrets showed that denied, unauthenticated, and unreachable failures each gave exit code three, named gs://bucket/denied, and never printed the secret text that the fake had placed inside its errors.
+
+The commands that were run to produce these results were cargo test, cargo test --all-features, cargo build --release, cargo build --release --all-features, cargo clippy --all-targets, and cargo clippy --all-targets --all-features, and all finished with every test passing and no warnings.
+
+One manual run of the program built with all three flags and the location s3://example-bucket/ with no credentials set tried the network and ended with the plain unreachable message and exit code 3, and this was a mistake of the demonstration, not a test, and it is why no further manual runs of valid cloud locations were made.
+
+TIMING
+
+A single run on this machine with a memory-backed folder recorded 1000 features and 1000 baselines in 0.20 seconds, audited 1000 input features in 0.13 seconds, and verified 2001 records in 0.09 seconds.
+
+SUCCESS CHECKS AGAINST THE DEFINITION
+
+The Tamper Detection Measure is met for the three tamper cases and the property tests on the local directory only, and it was not checked on any other platform.
+
+The Fail Closed Measure is met for every case of the missing evidence group in the conformance suite on the local directory.
+
+The Identical Answer Measure is NOT met across real platforms, because no real cloud was used, and it is met only as byte-identical output between two runs on one machine and between the local directory and three simulated stores.
+
+THE HONEST LIMITS
+
+The demonstration cannot show that a recorded transform hash is the truth, because the ledger records what it is given.
+
+The demonstration cannot show that a correlation is a cause, and it shows only ranked candidates.
+
+The demonstration uses invented data and small ledgers, and it does not prove the performance targets at one million records.
+
+Only the local directory and simulated stores on one Linux machine were used, and no cloud platform was used or is claimed.
+
+HOW A SKEPTIC REPRODUCES IT
+
+Build the program with cargo build --release, and run cargo test to replay the conformance suite from the conformance folder, and run cargo test --all-features to add the cloud adapter tests, which need no account and no network.
+
+The expected outputs are in the expected folders of each case, and their hashes are in the file conformance/expected_output_hashes.txt.
+
+To regenerate the expected files after a deliberate change, run the conformance test with the environment variable CONFORMANCE_RECORD set, and review the differences before committing.
