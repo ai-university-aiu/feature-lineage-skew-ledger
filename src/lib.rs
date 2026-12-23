@@ -40,6 +40,28 @@ pub mod input_readers;
 pub mod input_readers_evidently;
 // Declare the TensorFlow reader module - Purpose: Read anomalies text
 pub mod input_readers_tensorflow;
+// Declare the location parsing module - Purpose: Turn location text into a local path or a cloud location
+pub mod location_parsing;
+// Declare the Amazon platform adapter module - Purpose: Build the S3 client, only when asked for
+// Compile only with the amazon_web_services feature - Purpose: Keep the default build free of the Amazon code
+#[cfg(feature = "amazon_web_services")]
+// Declare the gated module itself - Purpose: Name the module the feature switches on
+pub mod platform_amazon_web_services;
+// Declare the Google platform adapter module - Purpose: Build the Cloud Storage client, only when asked for
+// Compile only with the google_cloud feature - Purpose: Keep the default build free of the Google code
+#[cfg(feature = "google_cloud")]
+// Declare the gated module itself - Purpose: Name the module the feature switches on
+pub mod platform_google_cloud;
+// Declare the Azure platform adapter module - Purpose: Build the Blob Storage client, only when asked for
+// Compile only with the microsoft_azure feature - Purpose: Keep the default build free of the Azure code
+#[cfg(feature = "microsoft_azure")]
+// Declare the gated module itself - Purpose: Name the module the feature switches on
+pub mod platform_microsoft_azure;
+// Declare the object store storage module - Purpose: Turn any object store client into a ledger store, only when a cloud is built in
+// Compile only with a cloud feature - Purpose: Keep the default build free of the object store code
+#[cfg(feature = "object_store_adapter")]
+// Declare the gated module itself - Purpose: Name the module the feature switches on
+pub mod storage_object_store;
 // Declare the ledger store module - Purpose: Define the storage interface
 pub mod ledger_store;
 // Declare the ledger verification module - Purpose: Verify whole ledgers

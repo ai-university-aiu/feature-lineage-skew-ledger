@@ -21,17 +21,17 @@
 
 Version 0.1.0 is a working Rust library and command-line program with a local-directory ledger.
 
-**Built and tested (44 tests passing on one Linux machine):** `initialize`, `record`, `record_skew`, `record_signoff`, `query`, `correlate`, `audit`, `verify_chain`, `create_checkpoint`, `export_bundle`, `verify_bundle`, and `show_schema`. Hash-chained, content-addressed records, signed checkpoints (Ed25519), the Audit Completeness Gate with waivers, backfill tagging, 17 published JSON schemas, JSON/CSV/DOT/SARIF output, neutral JSON / Evidently JSON / TensorFlow Data Validation text readers, and a 12-case byte-exact conformance suite.
+**Built and tested (53 tests passing in the default build and 60 with all features, on one Linux machine):** `initialize`, `record`, `record_skew`, `record_signoff`, `query`, `correlate`, `audit`, `verify_chain`, `create_checkpoint`, `export_bundle`, `verify_bundle`, and `show_schema`. Hash-chained, content-addressed records, signed checkpoints (Ed25519), the Audit Completeness Gate with waivers, backfill tagging, 17 published JSON schemas, JSON/CSV/DOT/SARIF output, neutral JSON / Evidently JSON / TensorFlow Data Validation text readers, and a 12-case byte-exact conformance suite. Optional cloud storage adapters for `gs://`, `s3://`, and `abfss://` locations are built behind three feature flags, and they are tested against a simulated store only.
 
-**NOT BUILT in 0.1.0:** the REST `serve` command and role-based access, the PostgreSQL adapter, all object-store adapters (`gs://`, `s3://`, `abfss://`), `publish_views` and the warehouse views, the OpenLineage and dbt readers, the Google/Amazon/Azure secret providers, structured logs and metrics, and the thin libraries for Python, Java, JavaScript or TypeScript, Go, and C Sharp.
+**NOT BUILT in 0.1.0:** the REST `serve` command and role-based access, the PostgreSQL adapter, any real-cloud test of the object-store adapters, the write-once checks of those adapters, `publish_views` and the warehouse views, the OpenLineage and dbt readers, the Google/Amazon/Azure secret providers, structured logs and metrics, and the thin libraries for Python, Java, JavaScript or TypeScript, Go, and C Sharp.
 
-**Compatibility matrix:** local directory is tested on one Linux machine; PostgreSQL is not built; Google Cloud Platform, Amazon Web Services, and Microsoft Azure are all **not yet tested**. See [the Completion document](docs/6_Completion_v2.txt) for the full, honest status.
+**Compatibility matrix:** local directory is tested on one Linux machine; PostgreSQL is not built; for each of Google Cloud Platform, Amazon Web Services, and Microsoft Azure the adapter is **built**, its translation is **tested against a simulated store only**, and the real-cloud tests were **not run**, so all three are **untested**. See [the Completion document](docs/6_Completion_v3.txt) for the full, honest status.
 
 ## Build and use
 
 ```bash
 cargo build --release          # one program file: target/release/feature_lineage_skew_ledger
-cargo test                     # 44 tests, including the conformance replay
+cargo test                     # 53 tests, including the conformance replay
 
 L=/tmp/demo_ledger
 B=target/release/feature_lineage_skew_ledger
@@ -46,10 +46,33 @@ cd conformance
 ../$B show_schema ledger_entry
 ```
 
+### Cloud locations (optional, off by default)
+
+The default build has no cloud code and no cloud dependency. Three Cargo feature flags switch the adapters on:
+
+| Flag | Location form | Credentials come from |
+|---|---|---|
+| `google_cloud` | `gs://bucket/path` | the standard Google credential search (environment variables, credential file, attached service identity) |
+| `amazon_web_services` | `s3://bucket/path` | the standard Amazon credential search (`AWS_` variables, shared files, attached role) |
+| `microsoft_azure` | `abfss://container@account.dfs.core.windows.net/path` | the standard Azure credential search (`AZURE_` variables, attached identity) |
+
+```bash
+cargo build --release --features google_cloud          # or amazon_web_services, or microsoft_azure
+cargo build --release --all-features                   # all three
+cargo test --all-features                              # 60 tests, no account and no network needed
+B=target/release/feature_lineage_skew_ledger
+$B initialize --ledger gs://my-bucket/ledgers/main     # then every other command takes the same --ledger form
+```
+
+Rules: a trailing slash is ignored, an empty path means the bucket root, dotted segments (`..`), percent signs, backslashes, and empty segments are refused with exit code 3, and the short form `abfss://container/path` is refused. Without the matching flag, such a location exits 3 with the plain "not built" message, exactly as before. Errors name only the location and never print a secret. A ledger that requires write-once storage refuses to start on a cloud, because the write-once check is not built.
+
+**Honest status of the cloud adapters:** built, translation tested against a simulated store (the `InMemory` store of the open source `object_store` crate) and a hand-written fake, and **never run against a real cloud**.
+
 Exit codes: `0` success, `1` a finding or failed gate, `2` input or configuration error, `3` storage error or unreadable location, `4` internal error. Signing keys are given only as secret references such as `secret:environment:NAME` or `secret:file:PATH`. The location of the ledger can also come from `FEATURE_LINEAGE_SKEW_LEDGER_LOCATION`.
 
 ## Changelog
 
+- **0.1.0 plus cloud adapters** - added optional `google_cloud`, `amazon_web_services`, and `microsoft_azure` features: location parsing, an object-store ledger adapter, one small module per platform. The version number stays 0.1.0 because bumping it would change a conformance output (the SARIF tool version). Real-cloud tests were not run.
 - **0.1.0** - first build: core library, command-line program, local-directory store, schemas, conformance suite. See the Refinement and Completion documents for decisions and limits.
 
 ## The documents
@@ -60,10 +83,10 @@ Exit codes: `0` success, `1` a finding or failed gate, `2` input or configuratio
 | [Specification](docs/2_Specification_v1.txt) | the full product requirements |
 | [Pseudocode](docs/3_Pseudocode_v1.txt) | every algorithm, written in English Readable Code |
 | [Architecture](docs/4_Architecture_v1.txt) | the Rust design and the platform adapters |
-| [Refinement](docs/5_Refinement_v2.txt) | what was measured, decided, and found by the tests |
-| [Completion](docs/6_Completion_v2.txt) | the honest status report and compatibility matrix |
-| [Demonstration](docs/7_Demonstration_v2.txt) | the real commands run and their results |
-| [Announcing paper](paper/feature_lineage_skew_ledger_paper_v1.txt) | the scientific paper that announces version 0.1.0, with measured results and limits |
+| [Refinement](docs/5_Refinement_v3.txt) | what was measured, decided, and found by the tests |
+| [Completion](docs/6_Completion_v3.txt) | the honest status report and compatibility matrix |
+| [Demonstration](docs/7_Demonstration_v3.txt) | the real commands run and their results |
+| [Announcing paper](paper/feature_lineage_skew_ledger_paper_v2.txt) | the scientific paper that announces version 0.1.0 and its optional cloud adapters, with measured results and limits |
 
 ## How it is built
 
