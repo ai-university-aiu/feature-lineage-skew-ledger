@@ -1,0 +1,79 @@
+{
+ "description": "Recording the same content twice changes nothing unless a new entry is forced.",
+ "steps": [
+  {
+   "args": [
+    "initialize",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-23T09:00:00Z"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "record",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-23T10:00:00Z",
+    "--feature-manifest",
+    "inputs/manifest_v1.json",
+    "--stats",
+    "inputs/statistics_neutral.json",
+    "--consumer-model-identifier",
+    "churn_v4"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "record",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-23T10:10:00Z",
+    "--feature-manifest",
+    "inputs/manifest_v1.json",
+    "--stats",
+    "inputs/statistics_neutral.json",
+    "--consumer-model-identifier",
+    "churn_v4"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "record",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-23T10:20:00Z",
+    "--feature-manifest",
+    "inputs/manifest_v1.json",
+    "--consumer-model-identifier",
+    "churn_v4",
+    "--force-new-entry"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "query",
+    "--ledger",
+    "{ledger}",
+    "--feature",
+    "user_age",
+    "--format",
+    "table"
+   ],
+   "exit": 0,
+   "compare_output": true
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+anomaly_info {
+  key: "user_age"
+  value {
+    description: "The Linfty distance between training and serving is 0.0204 (up to six significant digits), above the threshold 0.01. The feature value with maximum difference is: 40"
+    severity: ERROR
+    short_description: "High Linfty distance between training and serving"
+  }
+}
+anomaly_info {
+  key: "plan_type"
+  value {
+    description: "The Jensen-Shannon divergence between training and serving is 0.02 (up to six significant digits), above the threshold 0.05."
+    severity: ERROR
+  }
+}

@@ -1,0 +1,4 @@
+model: churn_v4
+as_of: 2026-12-23T12:00:00Z
+verdict: block
+blocker | missing_baseline_skew_record | plan_type | the entry has no baseline skew record

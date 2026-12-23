@@ -1,0 +1,54 @@
+{
+  "$id": "https://github.com/ai-university-aiu/feature-lineage-skew-ledger/schemas/audit_finding.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": true,
+  "description": "One audit finding.",
+  "properties": {
+    "entry_identifier": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "feature_identifier": {
+      "type": "string"
+    },
+    "finding_type": {
+      "type": "string"
+    },
+    "message": {
+      "type": "string"
+    },
+    "severity": {
+      "enum": [
+        "blocker",
+        "warning",
+        "waived"
+      ]
+    },
+    "waiver_identifier": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "finding_type",
+    "severity",
+    "message",
+    "feature_identifier",
+    "entry_identifier",
+    "waiver_identifier"
+  ],
+  "title": "audit_finding",
+  "type": "object"
+}

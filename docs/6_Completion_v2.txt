@@ -1,0 +1,162 @@
+6_Completion_v2.txt
+Repository: feature-lineage-skew-ledger - Version 2 - 2026-12-23
+
+HONEST STATUS IN ONE PARAGRAPH
+
+Version 0.1.0 of the Feature Lineage Skew Ledger is built as a Rust library plus a command-line program, and its tests pass on one machine running Linux with the local directory adapter only.
+
+Several Must have requirements are NOT BUILT, namely the REST interface, the PostgreSQL adapter, the OpenLineage and dbt readers, role-based access, and the cloud secret providers, and no cloud platform has been tested.
+
+Nothing in this document claims support for any platform that was not tested.
+
+WHAT IS BUILT
+
+The core library and the program feature_lineage_skew_ledger build with cargo build --release into one program file.
+
+The commands that work are initialize, record, record_skew, record_signoff, query, correlate, audit, verify_chain, create_checkpoint, export_bundle, verify_bundle, and show_schema.
+
+Every record is canonical JSON (JavaScript Object Notation, a plain text format for structured data) named by its SHA-256 hash and linked into a hash chain per feature, per model, and for checkpoints.
+
+Concurrent writers use a create-if-absent write, so exactly one writer wins each position, and the loser retries up to five times and then exits three.
+
+Checkpoints record every chain head, can carry an Ed25519 signature, and make the cutting of a chain tail detectable.
+
+The Audit Completeness Gate blocks a model whose inputs lack a valid transform hash or a baseline skew record, whose baseline breached, whose chain does not verify, or that lacks a required signoff, and it reads waivers by the rules of the Specification.
+
+Drift History Correlation ranks feature version transitions by the fixed rule and labels them candidates.
+
+Backfill records are tagged, hidden from monitoring views by default, and never satisfy a baseline or become the current version.
+
+Output formats are JSON, CSV (comma-separated values), DOT, and SARIF (Static Analysis Results Interchange Format).
+
+Seventeen JSON schemas are published in the schemas folder, embedded in the program, and printed by show_schema.
+
+Statistics are read from the neutral JSON format, from Evidently JSON (drift_by_columns tables whose tests are population stability index, Jensen-Shannon, or Kullback-Leibler), and from TensorFlow Data Validation anomaly text (the sentences that report a Linfty or Jensen-Shannon distance with a threshold).
+
+For both the Evidently and TensorFlow readers the baseline is taken as zero by convention, because those reports carry one score.
+
+The local directory adapter stores each record as one read-only file made visible by an atomic hard link.
+
+THE TEST RESULTS
+
+The command cargo test ran 44 tests in total, all passing: 21 core logic tests, 5 London style boundary tests, 7 local directory tests, 6 property tests, 3 input and schema tests, and 2 conformance tests.
+
+The conformance suite replays 12 cases and 72 outputs byte for byte, and it also runs every case twice and checks that both runs are identical.
+
+The English Readable Code checker reported zero violations over all 40 Rust files.
+
+The function size check found no function over 50 lines and no file over 500 lines.
+
+The cargo clippy linter and cargo build --release finished with no warnings.
+
+THE PLATFORM TEST STATUS
+
+Open source software on a local machine, local directory adapter only: tested on one Linux machine by the tests above.
+
+PostgreSQL adapter: NOT BUILT, so it is not tested.
+
+Google Cloud Platform: not yet tested.
+
+Amazon Web Services: not yet tested.
+
+Microsoft Azure: not yet tested.
+
+Under The Portability Commandment no cloud platform may be listed as supported, and this document lists none.
+
+THE COMPATIBILITY MATRIX
+
+Each line gives a feature, then its status on the local directory, PostgreSQL, Google Cloud Platform, Amazon Web Services, and Microsoft Azure, in that order.
+
+Recording, querying, and auditing: tested on the local directory, NOT BUILT on PostgreSQL, not yet tested on the three clouds.
+
+Hash chains, checkpoints, and verification: tested on the local directory, NOT BUILT on PostgreSQL, not yet tested on the three clouds.
+
+Concurrent writers: tested on the local directory with four threads in one process, NOT BUILT on PostgreSQL, not yet tested on the three clouds, and not tested across several processes.
+
+Write-once enforcement: the local directory only marks files read-only, which is a weak check, NOT BUILT on PostgreSQL, not yet tested on the three clouds.
+
+Secrets by reference: the environment and file forms are tested, and the Google, Amazon, and Azure forms are NOT BUILT and refuse with a plain message.
+
+Warehouse views: NOT BUILT on every platform.
+
+THE DEFINITION OF DONE FOR VERSION 0.1.0 CHECKED ITEM BY ITEM
+
+The crate builds into one program file from a clean checkout on Linux with no cloud account: met, checked by cargo build --release in this repository.
+
+Every command in the first-release scope works on the local directory and PostgreSQL adapters: partly met, because the local directory works and the PostgreSQL adapter and the serve command are NOT BUILT.
+
+The conformance suite exists and its tamper_detection, missing_evidence, waivers, backfill, and deterministic_output cases pass: met.
+
+Both Chicago style and London style tests exist and pass for the modules named in the Refinement: partly met, because the modules for the cloud platforms, PostgreSQL, authentication, and the REST service do not exist.
+
+The Annotation Verification check passes for every Rust file and the size limits are met: met, checked by the scripts named in the Refinement.
+
+The published JSON schema files exist and every command output validates against them: partly met, because the tests validate the outputs of initialize, record, audit, query, correlate, verify_chain, export_bundle, and the error body, and not every output of every command.
+
+At least one object store adapter passed the concurrency and write-once tests on its real cloud: NOT met, because no object store adapter was built.
+
+The Python library wraps the program and passes the whole conformance suite: NOT met, because no library was built.
+
+The README, the license, and the compatibility matrix exist: met, and the matrix lists only what was tested.
+
+The Definition has been re-read: met, and it is unchanged.
+
+The scientific paper has been written: NOT met and not part of this build.
+
+Any partial run is reported as partial: met, and this document says so wherever a check covers less than its full target.
+
+WHAT IS NOT BUILT
+
+The REST service (the serve command), the authentication and role checks, the PostgreSQL adapter, and all object store adapters for gs://, s3://, and abfss:// locations.
+
+The commands publish_views and the warehouse views for PostgreSQL, BigQuery, Redshift, and Azure Synapse Analytics.
+
+The OpenLineage and dbt readers, and the secret providers for Google, Amazon, and Azure.
+
+The structured log, counters, and trace identifiers of the observability requirement.
+
+The thin libraries for Python, Java, JavaScript or TypeScript, Go, and C Sharp, and the library parity conformance group.
+
+The four-platform tests and the identical-output comparison across platforms, so the Identical Answer Measure is only checked between two runs on one machine.
+
+The performance targets for one million records, and the twenty-run benchmark with regression gate.
+
+KNOWN LIMITS
+
+The ledger records what it is given, so a wrong transform hash that was recorded honestly stays wrong, and only its history is protected.
+
+Reviewer names are plain text, and a signature proves only that the holder of a key signed, not who that person is.
+
+The read-only marks of the local directory adapter do not stop the owner of the folder, who can still edit or delete files, and the tests that do so show that verify_chain then finds the change.
+
+An attacker who also rewrites every later record and every checkpoint cannot be detected without an independent copy of a signed checkpoint, which is why signed checkpoints and bundle export exist.
+
+Canonical JSON number spelling has not been checked against the full RFC 8785 test vectors.
+
+The TensorFlow Data Validation reader reads only the anomaly description sentences it knows, and the Evidently reader reads only drift_by_columns tables.
+
+Entries recorded with identical content but at different times are the same subject, and the later recording is reported unchanged.
+
+Measured speed comes from single runs on a memory-backed folder and is not a proof of the performance targets.
+
+OPEN QUESTIONS STILL OPEN
+
+Whether other hash algorithms are accepted is open, with the Owner deciding by 2027-01-31.
+
+Whether signoff signatures are required by default is open, with the Owner deciding by 2027-01-31.
+
+The tracked refinements in the Refinement document are all still open.
+
+WHAT REMAINS TO BE DONE
+
+Build the PostgreSQL adapter and the REST service with authentication and roles.
+
+Build the first object store adapter and prove its concurrency and write-once behavior on its real cloud.
+
+Build the OpenLineage and dbt readers and the remaining secret providers.
+
+Build the Python library and the library parity conformance group.
+
+Build the warehouse views and measure the performance targets with the planned benchmark.
+
+Write the scientific paper after the measurements exist.

@@ -1,0 +1,131 @@
+{
+ "description": "Backfill records never raise live breaches and are hidden unless asked for.",
+ "steps": [
+  {
+   "args": [
+    "initialize",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-23T09:00:00Z"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "record",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-23T10:00:00Z",
+    "--feature-manifest",
+    "inputs/manifest_v1.json",
+    "--stats",
+    "inputs/statistics_neutral.json",
+    "--consumer-model-identifier",
+    "churn_v4"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "record_skew",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-24T10:00:00Z",
+    "--feature",
+    "user_age",
+    "--feature-version",
+    "1.0.0",
+    "--stats",
+    "inputs/monitoring_breach_v1.json",
+    "--window-start",
+    "2026-12-20T00:00:00Z",
+    "--window-end",
+    "2026-12-21T00:00:00Z",
+    "--is-backfill"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "query",
+    "--ledger",
+    "{ledger}",
+    "--feature",
+    "user_age",
+    "--format",
+    "table"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "query",
+    "--ledger",
+    "{ledger}",
+    "--feature",
+    "user_age",
+    "--format",
+    "table",
+    "--include-backfill"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "audit",
+    "--ledger",
+    "{ledger}",
+    "--model-identifier",
+    "churn_v4",
+    "--as-of",
+    "2026-12-24T12:00:00Z"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "record_skew",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-25T10:00:00Z",
+    "--feature",
+    "user_age",
+    "--feature-version",
+    "1.0.0",
+    "--stats",
+    "inputs/monitoring_breach_v1.json",
+    "--window-start",
+    "2026-12-24T00:00:00Z",
+    "--window-end",
+    "2026-12-25T00:00:00Z"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "audit",
+    "--ledger",
+    "{ledger}",
+    "--model-identifier",
+    "churn_v4",
+    "--as-of",
+    "2026-12-25T12:00:00Z",
+    "--format",
+    "table"
+   ],
+   "exit": 0,
+   "compare_output": true
+  }
+ ]
+}

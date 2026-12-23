@@ -1,0 +1,168 @@
+5_Refinement_v2.txt
+Repository: feature-lineage-skew-ledger - Version 2 - 2026-12-23
+
+PURPOSE OF THIS DOCUMENT
+
+This Refinement records what was measured, tested, decided, and changed while building version 0.1.0 of the Feature Lineage Skew Ledger.
+
+It replaces the version one plan, which is now in the archive folder, and it only reports things that were actually run.
+
+Test-driven development (TDD, the practice of writing a test first, then just enough code to pass it, then cleaning up) was used in both of its schools, as the Constitution requires.
+
+THE TWO TEST SCHOOLS AS THEY WERE ACTUALLY USED
+
+The Chicago School (also called the classicist style) checks results with real collaborating parts, and it was used for the core logic.
+
+The core logic tests use a real in-memory store and a real folder on disk, and they check outputs and stored records.
+
+The London School (also called the mockist style) tests one unit alone with hand-written stand-ins called mocks or fakes, and it was used at the boundaries.
+
+The boundary tests use a hand-written fake of the storage interface, a hand-written fake of the secret source, and a hand-written fake of the output sink.
+
+These fakes record the calls made to them, and the tests check those calls.
+
+WHAT THE TESTS FOUND
+
+A bundle test found a real defect.
+
+The code that decides which family a record belongs to looked only for an identifier field, and skew records and signoffs also carry an entry reference, so they were wrongly written into the entries file of a bundle.
+
+The defect was fixed by checking the identifier field that only one family owns, with entries checked last, and the bundle test now passes.
+
+A test of timestamps failed once because the test itself held a wrong constant, and the code was right.
+
+The test constant was corrected against an independent calculation made with the standard date tools of the machine.
+
+A manual run found that closing the reading end of a pipe made the program print a stack trace.
+
+The program now ignores write failures on standard output and standard error, so no stack trace is printed.
+
+One test run of the conformance suite found a case whose expected exit code was wrong, because the pinned input in that case really had complete evidence.
+
+The case was changed to pin a feature that really lacks a baseline.
+
+DECISIONS MADE WHERE THE DOCUMENTS WERE SILENT
+
+Records are held as JSON values and not as typed structures, because tamper checks, hashing, and output all work on the same document, and this keeps every stored byte exactly what was hashed.
+
+The published JSON schemas describe every record, and the schema tests check real outputs against them.
+
+Canonical JSON is written by the tool itself, with keys sorted by their sixteen-bit code units as RFC 8785 requires, integers without a decimal point, whole-number floats written as integers, and an explicit plus sign in positive exponents.
+
+The canonical writer relies on the shortest round-trip number text of the serde_json library for other fractions, and it has not been checked against the full RFC 8785 number test vectors, so that limit is stated here.
+
+The hash is SHA-256 (Secure Hash Algorithm 256-bit) from the sha2 crate, and signatures are Ed25519 from the ed25519-dalek crate.
+
+The licenses of the crates, as reported by Cargo, are MIT or Apache-2.0 for sha2, serde_json, proptest, and tempfile, and BSD-3-Clause for ed25519-dalek, which is a permissive license.
+
+The command line is parsed by a small hand-written parser and not by the clap library, so that every command lists exactly the flags it accepts and a mistyped flag exits two instead of being ignored.
+
+A checkpoint carries a sequence_number field, which the Specification does not list, so that checkpoints can be chained like every other record.
+
+The flag --policy was added to record, record_skew, record_signoff, and correlate, because the Specification says a threshold may come from the audit policy but names no flag for it on those commands.
+
+The flag --recorded-by was added to every command, with the environment variable FEATURE_LINEAGE_SKEW_LEDGER_PRINCIPAL as an alternative, because recorded_by must come from the caller and not from input records.
+
+The flag --as-of sets the clock for every command, including the recorded_at time of new records, which makes whole runs reproducible.
+
+A baseline or monitoring measurement with no window uses the recording time for both ends of its window.
+
+A waiver that names no entry covers every entry of its model, and a finding that has no entry can only be covered by a waiver that names no entry.
+
+A signoff or waiver recorded later than the --as-of time is ignored by the audit, so an audit with an early --as-of time sees the world as it was.
+
+Recording a version again with a different transform hash is allowed and appends a new entry, so the history shows it, and the audit uses the newest entry that is not a backfill.
+
+A version that goes down is also recorded, because the ledger records what it is given.
+
+The bundle writer always writes the JSON files, and the csv format adds the CSV files, because verify_bundle reads the JSON files.
+
+The bundle manifest is not signed, and verify_bundle relies on the signature of the checkpoint inside the bundle.
+
+The local directory adapter reports that it can prove write-once behavior because every record file is marked read-only, and this is a weak promise that the owner of the folder can undo, which is stated again in the Completion document.
+
+The commands serve, publish_views, and the OpenLineage and dbt readers answer with exit code two and a plain message that they are not built.
+
+The adapters for gs://, s3://, abfss://, and postgresql:// locations answer with exit code three and a plain message that they are not built.
+
+THE TESTS THAT EXIST
+
+There are 44 tests, and every one passes.
+
+The Chicago style tests number 21 in the core logic file, 7 in the local directory file, 3 in the inputs and schemas file, and 2 in the conformance file.
+
+The London style tests number 5 in the boundaries file.
+
+The property tests number 6 and are run by the proptest library with its default of 256 generated cases each, except the disk test, which runs 24 cases.
+
+The property tests check that canonical output never depends on key order, that any single edit to any record is detected, that removing any record before the tail is detected, that timestamps round trip, that the verdict matches its definition, and that any chain key survives the folder encoding.
+
+The conformance suite has 12 cases and compares 72 outputs byte for byte, and a second test runs every case twice and checks that both runs are identical.
+
+The conformance case groups that exist are tamper_detection, missing_evidence, waivers, backfill, input_formats, deterministic_output, location_forms, idempotent_recording, correlation, bundle, and basic_flow.
+
+The conformance group named concurrency exists as a real-file test of four racing writers and not as a replayed case.
+
+The conformance group named library_parity does not exist, because no official library was built.
+
+MEASURED PERFORMANCE
+
+One run on a machine with 20 processor cores and a memory-backed temporary folder, using the release program, recorded 1000 features and 1000 baseline skew records in 0.20 seconds.
+
+One run audited a model with 1000 input features in 0.13 seconds.
+
+One run verified 2001 records in 0.09 seconds.
+
+These are single runs and not the median over twenty runs that the plan asked for, they used a memory-backed folder and not a solid-state disk, and they say nothing about one million records.
+
+The target of verifying one million records in sixty seconds has not been measured.
+
+QUALITY RULES CHECKED AT THE GATE
+
+The English Readable Code checker script reported zero violations for all 40 Rust files, which are the source files, the test files, and the shared test helper.
+
+No source file is longer than 253 lines, no test file is longer than 431 lines, and no function is longer than 50 lines, counting its comment lines, as checked by a script.
+
+The cargo clippy linter reported no warnings on the final code.
+
+The code was not run through cargo fmt, because splitting long lines would separate code from the comment above it.
+
+No secret appears in code, and signing keys are only accepted as secret references of the environment or file form.
+
+THE RISK REGISTER AFTER THE BUILD
+
+The risk of object stores differing in create-if-absent behavior is still open, because no object store adapter was built.
+
+The risk of a cut chain tail is reduced by checkpoints and tested, but nothing forces checkpoints to be frequent.
+
+The risk of untrustworthy transform hashes is unchanged, because the ledger records what it is given.
+
+The risk of changing input formats is reduced by the neutral JSON format, and the TensorFlow and Evidently readers read only the subsets named in the Completion document.
+
+The risk of the correlation being mistaken for proof is reduced by the caution text, which is in every report and is checked by a test.
+
+THE PHASE GATE CHECKLIST AFTER THE BUILD
+
+The Refinement gate asks that tests pass in both schools, every Must have requirement is implemented, the quality rules are met, and the Definition is re-read.
+
+Tests pass in both schools, and the quality rules are met.
+
+Not every Must have requirement is implemented, because the REST interface, the PostgreSQL adapter, the OpenLineage and dbt readers, the cloud secret providers, and role-based access are not built, so this gate is only partly met.
+
+The Definition was re-read and not changed.
+
+THE TRACKED REFINEMENTS LIST
+
+The refinement hash_algorithm_agility is still open, and only sha256 is accepted.
+
+The refinement signature_default is still open, and signatures are optional unless the audit policy sets require_signature.
+
+The refinement checkpoint_cadence is still open, and no audit fails because a checkpoint is old.
+
+The refinement warehouse_ledger_store is still open and untouched.
+
+The refinement pagination_and_streaming is still open, and histories are returned whole.
+
+The refinement foreign_function_interface is still open and untouched.
+
+The refinement multi_tenant_ledgers is still open and untouched.

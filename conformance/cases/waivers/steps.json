@@ -1,0 +1,145 @@
+{
+ "description": "A valid waiver waives, an expired waiver blocks again, and tamper evidence cannot be waived.",
+ "steps": [
+  {
+   "args": [
+    "initialize",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-23T09:00:00Z"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "record",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-23T10:00:00Z",
+    "--feature-manifest",
+    "inputs/manifest_v1.json",
+    "--stats",
+    "inputs/statistics_partial.json",
+    "--consumer-model-identifier",
+    "churn_v4"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "create_checkpoint",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-23T11:00:00Z"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "record_signoff",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-23T11:30:00Z",
+    "--model-identifier",
+    "churn_v4",
+    "--reviewer",
+    "alice_example",
+    "--role",
+    "model_risk_reviewer",
+    "--scope",
+    "exception",
+    "--rationale",
+    "reviewed against the evidence",
+    "--expires-at",
+    "2026-12-28T00:00:00Z",
+    "--waived-finding-type",
+    "missing_baseline_skew_record"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "audit",
+    "--ledger",
+    "{ledger}",
+    "--model-identifier",
+    "churn_v4",
+    "--as-of",
+    "2026-12-24T00:00:00Z"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "audit",
+    "--ledger",
+    "{ledger}",
+    "--model-identifier",
+    "churn_v4",
+    "--as-of",
+    "2026-12-29T00:00:00Z"
+   ],
+   "exit": 1,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "record_signoff",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-23T11:40:00Z",
+    "--model-identifier",
+    "churn_v4",
+    "--reviewer",
+    "alice_example",
+    "--role",
+    "model_risk_reviewer",
+    "--scope",
+    "exception",
+    "--rationale",
+    "reviewed against the evidence",
+    "--expires-at",
+    "2026-12-28T00:00:00Z",
+    "--waived-finding-type",
+    "chain_broken"
+   ],
+   "exit": 2,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "record_signoff",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-23T11:50:00Z",
+    "--model-identifier",
+    "churn_v4",
+    "--reviewer",
+    "alice_example",
+    "--role",
+    "model_risk_reviewer",
+    "--scope",
+    "exception",
+    "--rationale",
+    "reviewed against the evidence",
+    "--expires-at",
+    "2027-12-28T00:00:00Z",
+    "--waived-finding-type",
+    "baseline_breach"
+   ],
+   "exit": 2,
+   "compare_output": true
+  }
+ ]
+}

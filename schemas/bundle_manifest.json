@@ -1,0 +1,52 @@
+{
+  "$id": "https://github.com/ai-university-aiu/feature-lineage-skew-ledger/schemas/bundle_manifest.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": true,
+  "description": "The hashed list of files in a compliance bundle.",
+  "properties": {
+    "bundle_format": {
+      "type": "string"
+    },
+    "complete": {
+      "type": "boolean"
+    },
+    "files": {
+      "items": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "sha256"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "latest_checkpoint_identifier": {
+      "anyOf": [
+        {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "bundle_format",
+    "complete",
+    "files",
+    "latest_checkpoint_identifier"
+  ],
+  "title": "bundle_manifest",
+  "type": "object"
+}

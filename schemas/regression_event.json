@@ -1,0 +1,25 @@
+{
+  "$id": "https://github.com/ai-university-aiu/feature-lineage-skew-ledger/schemas/regression_event.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": true,
+  "description": "A drop in production accuracy to correlate.",
+  "properties": {
+    "lookback_days": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "model_identifier": {
+      "type": "string"
+    },
+    "regressed_at": {
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+      "type": "string"
+    }
+  },
+  "required": [
+    "model_identifier",
+    "regressed_at"
+  ],
+  "title": "regression_event",
+  "type": "object"
+}

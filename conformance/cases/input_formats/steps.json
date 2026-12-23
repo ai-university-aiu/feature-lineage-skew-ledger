@@ -1,0 +1,101 @@
+{
+ "description": "Neutral JSON, Evidently JSON, and TensorFlow Data Validation text all become the same records.",
+ "steps": [
+  {
+   "args": [
+    "initialize",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-23T09:00:00Z"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "record",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-23T10:00:00Z",
+    "--feature-manifest",
+    "inputs/manifest_v1.json",
+    "--stats",
+    "inputs/statistics_neutral.json",
+    "--consumer-model-identifier",
+    "churn_v4"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "record_skew",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-24T10:00:00Z",
+    "--feature",
+    "user_age",
+    "--feature-version",
+    "1.0.0",
+    "--stats",
+    "inputs/statistics_tensorflow.txt",
+    "--window-start",
+    "2026-12-23T00:00:00Z",
+    "--window-end",
+    "2026-12-24T00:00:00Z"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "record_skew",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-24T11:00:00Z",
+    "--feature",
+    "plan_type",
+    "--feature-version",
+    "1.0.0",
+    "--stats",
+    "inputs/statistics_evidently.json",
+    "--window-start",
+    "2026-12-23T00:00:00Z",
+    "--window-end",
+    "2026-12-24T00:00:00Z"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "query",
+    "--ledger",
+    "{ledger}",
+    "--feature",
+    "user_age",
+    "--format",
+    "csv"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "query",
+    "--ledger",
+    "{ledger}",
+    "--feature",
+    "plan_type",
+    "--format",
+    "dot"
+   ],
+   "exit": 0,
+   "compare_output": true
+  }
+ ]
+}

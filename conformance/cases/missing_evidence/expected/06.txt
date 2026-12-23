@@ -1,0 +1,1 @@
+{"as_of":"2026-12-23T12:00:00Z","findings":[{"entry_identifier":null,"feature_identifier":"","finding_type":"no_input_features_found","message":"no input features were found for the model","severity":"blocker","waiver_identifier":null}],"input_features":[],"model_identifier":"unknown_model","verdict":"block"}

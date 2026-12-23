@@ -5,8 +5,8 @@
 <p align="center">
   <img src="https://img.shields.io/badge/license-Apache--2.0-blue?style=for-the-badge" alt="license Apache--2.0">
   <img src="https://img.shields.io/badge/language-Rust-orange?style=for-the-badge" alt="language Rust">
-  <img src="https://img.shields.io/badge/status-documentation%20stage-yellow?style=for-the-badge" alt="status documentation%20stage">
-  <img src="https://img.shields.io/badge/version-0.1.0%20planned-lightgrey?style=for-the-badge" alt="version 0.1.0%20planned">
+  <img src="https://img.shields.io/badge/status-0.1.0%20built-green?style=for-the-badge" alt="status 0.1.0 built">
+  <img src="https://img.shields.io/badge/version-0.1.0-blue?style=for-the-badge" alt="version 0.1.0">
 </p>
 
 <p align="center"><strong>An append-only, tamper-evident ledger of every machine learning feature version and every skew measurement, with signed model signoffs.</strong></p>
@@ -17,15 +17,40 @@
 
 > The Feature Lineage Skew Ledger is an append-only ledger (a record book in which new records are only ever added at the end and old records are never changed or removed) that keeps a tamper-evident history of every version of every machine learning feature, together with every measurement of skew (a difference between the data a model learned from and the data it sees once it is in use).
 
-## Status: documentation first
+## Status: version 0.1.0 built, with parts not built
 
-This repository is at the **documentation stage**.
+Version 0.1.0 is a working Rust library and command-line program with a local-directory ledger.
 
-All seven documents of the DSPARCD method (Definition, Specification, Pseudocode, Architecture, Refinement, Completion, Demonstration) are written at version one.
+**Built and tested (44 tests passing on one Linux machine):** `initialize`, `record`, `record_skew`, `record_signoff`, `query`, `correlate`, `audit`, `verify_chain`, `create_checkpoint`, `export_bundle`, `verify_bundle`, and `show_schema`. Hash-chained, content-addressed records, signed checkpoints (Ed25519), the Audit Completeness Gate with waivers, backfill tagging, 17 published JSON schemas, JSON/CSV/DOT/SARIF output, neutral JSON / Evidently JSON / TensorFlow Data Validation text readers, and a 12-case byte-exact conformance suite.
 
-**No code has been written yet, no tests have been run, and nothing has been measured.** The Completion document says so plainly.
+**NOT BUILT in 0.1.0:** the REST `serve` command and role-based access, the PostgreSQL adapter, all object-store adapters (`gs://`, `s3://`, `abfss://`), `publish_views` and the warehouse views, the OpenLineage and dbt readers, the Google/Amazon/Azure secret providers, structured logs and metrics, and the thin libraries for Python, Java, JavaScript or TypeScript, Go, and C Sharp.
 
-The first release is planned as version 0.1.0, built in Rust.
+**Compatibility matrix:** local directory is tested on one Linux machine; PostgreSQL is not built; Google Cloud Platform, Amazon Web Services, and Microsoft Azure are all **not yet tested**. See [the Completion document](docs/6_Completion_v2.txt) for the full, honest status.
+
+## Build and use
+
+```bash
+cargo build --release          # one program file: target/release/feature_lineage_skew_ledger
+cargo test                     # 44 tests, including the conformance replay
+
+L=/tmp/demo_ledger
+B=target/release/feature_lineage_skew_ledger
+cd conformance
+../$B initialize --ledger $L --as-of 2026-12-23T09:00:00Z
+../$B record --ledger $L --as-of 2026-12-23T10:00:00Z \
+  --feature-manifest inputs/manifest_v1.json --stats inputs/statistics_neutral.json \
+  --consumer-model-identifier churn_v4
+../$B create_checkpoint --ledger $L --as-of 2026-12-23T11:00:00Z
+../$B audit --ledger $L --model-identifier churn_v4 --require-signoff --format table   # exit 1: no signoff yet
+../$B verify_chain --ledger $L                                                          # exit 0 when untouched
+../$B show_schema ledger_entry
+```
+
+Exit codes: `0` success, `1` a finding or failed gate, `2` input or configuration error, `3` storage error or unreadable location, `4` internal error. Signing keys are given only as secret references such as `secret:environment:NAME` or `secret:file:PATH`. The location of the ledger can also come from `FEATURE_LINEAGE_SKEW_LEDGER_LOCATION`.
+
+## Changelog
+
+- **0.1.0** - first build: core library, command-line program, local-directory store, schemas, conformance suite. See the Refinement and Completion documents for decisions and limits.
 
 ## The documents
 
@@ -35,9 +60,9 @@ The first release is planned as version 0.1.0, built in Rust.
 | [Specification](docs/2_Specification_v1.txt) | the full product requirements |
 | [Pseudocode](docs/3_Pseudocode_v1.txt) | every algorithm, written in English Readable Code |
 | [Architecture](docs/4_Architecture_v1.txt) | the Rust design and the platform adapters |
-| [Refinement](docs/5_Refinement_v1.txt) | the test plan, risks, and gate checklist |
-| [Completion](docs/6_Completion_v1.txt) | the honest status report |
-| [Demonstration](docs/7_Demonstration_v1.txt) | the plan for showing the tool to the world |
+| [Refinement](docs/5_Refinement_v2.txt) | what was measured, decided, and found by the tests |
+| [Completion](docs/6_Completion_v2.txt) | the honest status report and compatibility matrix |
+| [Demonstration](docs/7_Demonstration_v2.txt) | the real commands run and their results |
 
 ## How it is built
 

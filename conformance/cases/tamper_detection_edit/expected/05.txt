@@ -1,0 +1,1 @@
+{"chains_checked":7,"problems":[{"chain_family":"ledger_entry","chain_key":"user_age","message":"the content no longer matches its identifier","problem_type":"content_changed","record_identifier":"sha256:f616a9b508bbbe85530f13f6ee70cc5d8dcaceb1c7821a5d000bd5271843d9a9","sequence_number":1}],"records_checked":8,"verdict":"fail"}
