@@ -1,5 +1,5 @@
 // Run only when a cloud adapter feature is built in - Purpose: Keep the default build free of cloud code
-#![cfg(feature = "object_store_adapter")]
+#![cfg(feature = "cloud_storage")]
 // Share the common helpers - Purpose: Reuse the capture sink and the command runner
 mod common;
 // Import the shared pointer - Purpose: Hold one neutral store client

@@ -25,7 +25,7 @@ Version 0.1.0 is a working Rust library and command-line program with a local-di
 
 **NOT BUILT in 0.1.0:** the REST `serve` command and role-based access, the PostgreSQL adapter, any real-cloud test of the object-store adapters, the write-once checks of those adapters, `publish_views` and the warehouse views, the OpenLineage and dbt readers, the Google/Amazon/Azure secret providers, structured logs and metrics, and the thin libraries for Python, Java, JavaScript or TypeScript, Go, and C Sharp.
 
-**Compatibility matrix:** local directory is tested on one Linux machine; PostgreSQL is not built; for each of Google Cloud Platform, Amazon Web Services, and Microsoft Azure the adapter is **built**, it is **tested against a simulated store and against a free open source emulator** (moto 5.2.7 for Amazon, fake-gcs-server 1.56.1 and Google's storage-testbench for Google, Azurite 3.38.0 for Azure), and the real-cloud tests were **not run**, so all three are **untested on the real cloud**. The Google write was tested against Google's storage-testbench (through a small local helper in the tests that repairs two of its limits; see below), and Azurite has the blob endpoint only. See [the Completion document](docs/6_Completion_v5.txt) for the full, honest status.
+**Compatibility matrix:** local directory is tested on one Linux machine; PostgreSQL is not built; for each of Google Cloud Platform, Amazon Web Services, and Microsoft Azure the adapter is **built**, it is **tested against a simulated store and against a free open source emulator** (moto 5.2.7 for Amazon, fake-gcs-server 1.56.1 and Google's storage-testbench for Google, Azurite 3.38.0 for Azure), and the real-cloud tests were **not run**, so all three are **untested on the real cloud**. The Google write was tested against Google's storage-testbench (through a small local helper in the tests that repairs two of its limits; see below), and Azurite has the blob endpoint only. See [the Completion document](docs/6_Completion_v6.txt) for the full, honest status.
 
 ## Build and use
 
@@ -49,6 +49,8 @@ cd conformance
 ### Cloud locations (optional, off by default)
 
 The default build has no cloud code and no cloud dependency. Three Cargo feature flags switch the adapters on:
+
+All three flags switch on one shared base feature named `cloud_storage` (the only one that pulls in the optional cloud libraries); it was named `object_store_adapter` before version 0.1.0 was finished.
 
 | Flag | Location form | Credentials come from |
 |---|---|---|
@@ -122,9 +124,9 @@ Exit codes: `0` success, `1` a finding or failed gate, `2` input or configuratio
 | [Definition](docs/1_Definition_v1.txt) | what the tool is, what it is not, and why it exists (the vision) |
 | [Specification](docs/2_Specification_v1.txt) | the full product requirements |
 | [Pseudocode](docs/3_Pseudocode_v1.txt) | every algorithm, written in English Readable Code |
-| [Architecture](docs/4_Architecture_v1.txt) | the Rust design and the platform adapters |
-| [Refinement](docs/5_Refinement_v5.txt) | what was measured, decided, and found by the tests |
-| [Completion](docs/6_Completion_v5.txt) | the honest status report and compatibility matrix |
+| [Architecture](docs/4_Architecture_v2.txt) | the Rust design and the platform adapters |
+| [Refinement](docs/5_Refinement_v6.txt) | what was measured, decided, and found by the tests |
+| [Completion](docs/6_Completion_v6.txt) | the honest status report and compatibility matrix |
 | [Demonstration](docs/7_Demonstration_v5.txt) | the real commands run and their results |
 | [Announcing paper](paper/feature_lineage_skew_ledger_paper_v4.txt) | the scientific paper that announces version 0.1.0, its optional cloud adapters, and their emulator tests, with measured results and limits |
 

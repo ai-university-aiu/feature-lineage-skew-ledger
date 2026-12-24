@@ -59,7 +59,7 @@ pub mod platform_google_cloud;
 pub mod platform_microsoft_azure;
 // Declare the object store storage module - Purpose: Turn any object store client into a ledger store, only when a cloud is built in
 // Compile only with a cloud feature - Purpose: Keep the default build free of the object store code
-#[cfg(feature = "object_store_adapter")]
+#[cfg(feature = "cloud_storage")]
 // Declare the gated module itself - Purpose: Name the module the feature switches on
 pub mod storage_object_store;
 // Declare the ledger store module - Purpose: Define the storage interface
