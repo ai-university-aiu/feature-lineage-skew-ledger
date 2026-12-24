@@ -28,7 +28,23 @@ The roster is the list of tools that belong to the family. A tool is on the rost
 
 • Founding tools: the six listed above, built at version 0.1.0.
 
-• Admitted tools: none yet. Tools that have only been proposed, such as those in the proposals document AIE_tools_proposals.txt, are not part of the family and are not governed as built tools until the Owner admits them.
+• Admitted tools: the seven first-wave tools below, admitted by the Owner on 2026-12-24 to be built.
+
+◦ threshold_justification_register, repository threshold-justification-register, admitted 2026-12-24.
+
+◦ cache_key_auditor, repository cache-key-auditor, admitted 2026-12-24.
+
+◦ drift_metric_conformance_suite, repository drift-metric-conformance-suite, admitted 2026-12-24.
+
+◦ portability_lockin_scanner, repository portability-lockin-scanner, admitted 2026-12-24.
+
+◦ degradation_triage_tree, repository degradation-triage-tree, admitted 2026-12-24.
+
+◦ search_run_receipt, repository search-run-receipt, admitted 2026-12-24.
+
+◦ test_set_access_ledger, repository test-set-access-ledger, admitted 2026-12-24.
+
+• Tools that have only been proposed, such as those in the proposals document AIE_tools_proposals.txt, are not part of the family and are not governed as built tools until the Owner admits them.
 
 • When the Owner admits a tool, the change log records its whole-word name, its repository name, and the date, and the roster above is updated in the same change.
 
@@ -467,5 +483,7 @@ CHANGE LOG
 • 2026-12-23: The core language is decided: Rust. Decided by the Owner, D. R. Dison.
 
 • 2026-12-23: This file is named CONSTITUTION.md, in respect of the README.md convention, but its content stays in plain text, with no Markdown formatting characters, in keeping with the plain-text rule. Approved by the Owner, D. R. Dison.
+
+• 2026-12-24. The Owner, D. R. Dison, admitted seven first-wave tools to the family: threshold_justification_register (repository threshold-justification-register), cache_key_auditor (repository cache-key-auditor), drift_metric_conformance_suite (repository drift-metric-conformance-suite), portability_lockin_scanner (repository portability-lockin-scanner), degradation_triage_tree (repository degradation-triage-tree), search_run_receipt (repository search-run-receipt), test_set_access_ledger (repository test-set-access-ledger).
 
 END OF CONSTITUTION OF THE PRIMITIVES
