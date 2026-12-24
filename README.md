@@ -84,6 +84,8 @@ EMULATOR_TESTS=1 cargo test --all-features             # 17 tests: 4 per emulato
 
 The tests set the platforms' own standard variables: `AWS_ENDPOINT_URL`, `AWS_ALLOW_HTTP`, dummy `AWS_` keys; `STORAGE_EMULATOR_HOST=127.0.0.1:4443` (the Google adapter reads it, skips the credential search, and never asks for a token); and `AZURE_STORAGE_USE_EMULATOR=true` (the public development account `devstoreaccount1`, so use `abfss://container@devstoreaccount1.dfs.core.windows.net/path`). Each test creates a container whose name starts with `feature-lineage-skew-ledger` and deletes it when it ends.
 
+**Safety note for `STORAGE_EMULATOR_HOST`:** this setting is for local test emulators only. When it is set, the Google adapter skips the real credential search, sends an empty credential and allows plain http to whatever address it names. Never set it in production, in a shared environment, or with real data, and point it only at a local address such as `127.0.0.1`. When it is absent or blank, nothing changes.
+
 Limits: fake-gcs-server 1.56.1 refuses the upload route the adapter writes with, so its tests seed objects through its JSON route and read them back through the adapter; Azurite has no dfs endpoint (the adapter uses the blob endpoint); none of the emulators checks credentials or access policy.
 
 #### Google's storage-testbench (tests the adapter's real write)
