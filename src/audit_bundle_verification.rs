@@ -14,6 +14,8 @@ use crate::digital_signature::digital_signature_verify;
 use crate::error_model::{error_model_storage, LedgerResult};
 // Import the signing text builder - Purpose: Rebuild what was signed
 use crate::hash_chain::hash_chain_signing_text;
+// Import the repeated key checker - Purpose: Refuse a bundle file that repeats a key instead of skipping it
+use crate::repeated_key_checking::repeated_key_checking_check_bytes;
 // Import the report builder - Purpose: Give the same report shape as the ledger
 use crate::ledger_verification::ledger_verification_build_report;
 
@@ -24,9 +26,16 @@ fn audit_bundle_verification_file_problem(problem_type: &str, name: &str, messag
 }
 
 // Define a function called audit_bundle_verification_read_json with parameters bundle and name - Purpose: Read one bundle file as JSON
-fn audit_bundle_verification_read_json(bundle: &str, name: &str) -> Value {
-    // Return the parsed file or null - Purpose: Missing files are reported by the hash check
-    fs::read_to_string(format!("{}/{}", bundle, name)).ok().and_then(|text| serde_json::from_str(&text).ok()).unwrap_or(Value::Null)
+fn audit_bundle_verification_read_json(bundle: &str, name: &str) -> LedgerResult<Value> {
+    // Create the file bytes - Purpose: Unreadable files stay null as before so the report can name them
+    let Ok(bytes) = fs::read(format!("{}/{}", bundle, name)) else { return Ok(Value::Null) };
+    // Conditional block: If the file repeats a key - Purpose: Never let the last copy silently win
+    if let Err(refusal) = repeated_key_checking_check_bytes(&bytes) {
+        // Return a storage error - Purpose: Make verification fail clearly, naming the key and the file
+        return Err(error_model_storage(&format!("a bundle file is refused: {}", refusal), name));
+    }
+    // Return the parsed file or null - Purpose: Unparseable files stay null as before
+    Ok(serde_json::from_slice(&bytes).unwrap_or(Value::Null))
 }
 
 // Define a function called audit_bundle_verification_records with parameter records - Purpose: Check record hashes, signatures, and links between neighbors
@@ -60,7 +69,7 @@ fn audit_bundle_verification_records(records: &[Value]) -> Vec<Value> {
 }
 
 // Define a function called audit_bundle_verification_check_files with parameters bundle and manifest - Purpose: Check every file hash and gather the records of the record files
-fn audit_bundle_verification_check_files(bundle: &str, manifest: &Value) -> (Vec<Value>, Vec<Value>) {
+fn audit_bundle_verification_check_files(bundle: &str, manifest: &Value) -> LedgerResult<(Vec<Value>, Vec<Value>)> {
     // Create the lists - Purpose: Collect problems and records
     let (mut problems, mut records): (Vec<Value>, Vec<Value>) = (Vec::new(), Vec::new());
     // Loop block: For each file in the manifest - Purpose: Check its hash
@@ -79,11 +88,11 @@ fn audit_bundle_verification_check_files(bundle: &str, manifest: &Value) -> (Vec
         // Conditional block: If it is a record file - Purpose: Gather its records for the record checks
         if ["entries.json", "skew_records.json", "signoffs.json"].contains(&name.as_str()) {
             // Add the records - Purpose: Check them later
-            records.extend(audit_bundle_verification_read_json(bundle, &name).as_array().cloned().unwrap_or_default());
+            records.extend(audit_bundle_verification_read_json(bundle, &name)?.as_array().cloned().unwrap_or_default());
         }
     }
     // Return the problems and records - Purpose: Hand back both lists
-    (problems, records)
+    Ok((problems, records))
 }
 
 // Define a function called audit_bundle_verification_check_checkpoint with the checkpoint facts - Purpose: Check the checkpoint signature and, for complete bundles, that every head is present
@@ -115,20 +124,20 @@ fn audit_bundle_verification_check_checkpoint(checkpoint: &Value, records: &[Val
 // Define a function called audit_bundle_verify with parameters bundle and public_key - Purpose: Check a bundle offline: file hashes, records, links, and the checkpoint signature
 pub fn audit_bundle_verify(bundle: &str, public_key: Option<&str>) -> LedgerResult<Value> {
     // Create the manifest - Purpose: List the files that must match
-    let manifest = audit_bundle_verification_read_json(bundle, "manifest.json");
+    let manifest = audit_bundle_verification_read_json(bundle, "manifest.json")?;
     // Conditional block: If the manifest is unreadable - Purpose: Without it nothing can be checked
     if !manifest.is_object() {
         // Return a storage error - Purpose: Exit code three
         return Err(error_model_storage("the bundle has no readable manifest.json", bundle));
     }
     // Check the files - Purpose: Find missing and changed files and gather records
-    let (mut problems, mut records) = audit_bundle_verification_check_files(bundle, &manifest);
+    let (mut problems, mut records) = audit_bundle_verification_check_files(bundle, &manifest)?;
     // Sort the records by family, key, and position - Purpose: Put neighbors next to each other
     records.sort_by(|left, right| (audit_bundle_family_of(left).map(data_model_family_name), data_model_text(left, "chain_key"), data_model_number(left, "sequence_number")).cmp(&(audit_bundle_family_of(right).map(data_model_family_name), data_model_text(right, "chain_key"), data_model_number(right, "sequence_number"))));
     // Check the records - Purpose: Add record problems
     problems.extend(audit_bundle_verification_records(&records));
     // Check the checkpoint - Purpose: Add checkpoint problems
-    problems.extend(audit_bundle_verification_check_checkpoint(&audit_bundle_verification_read_json(bundle, "checkpoint.json"), &records, public_key, manifest.get("complete") == Some(&Value::Bool(true))));
+    problems.extend(audit_bundle_verification_check_checkpoint(&audit_bundle_verification_read_json(bundle, "checkpoint.json")?, &records, public_key, manifest.get("complete") == Some(&Value::Bool(true))));
     // Create the distinct chains seen - Purpose: Report how many chains the bundle covered
     let mut chains: Vec<(Option<&str>, &str)> = records.iter().map(|record| (audit_bundle_family_of(record).map(data_model_family_name), data_model_text(record, "chain_key"))).collect();
     // Remove duplicates - Purpose: Count each chain once

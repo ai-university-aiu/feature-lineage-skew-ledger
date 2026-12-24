@@ -343,6 +343,7 @@ dependencies = [
  "futures",
  "object_store",
  "proptest",
+ "serde",
  "serde_json",
  "sha2",
  "tempfile",

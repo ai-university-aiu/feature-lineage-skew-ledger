@@ -10,6 +10,8 @@ use crate::canonical_json::canonical_json_serialize;
 use crate::data_model::{data_model_family_name, Family, DATA_MODEL_FAMILIES};
 // Import the error types - Purpose: Report failures
 use crate::error_model::{error_model_storage, LedgerResult};
+// Import the repeated key checker - Purpose: Refuse a stored record that repeats a key, since tampered storage must fail loudly
+use crate::repeated_key_checking::repeated_key_checking_check_bytes;
 // Import the store interface - Purpose: Implement it
 use crate::ledger_store::{LedgerStore, StoreCapabilities};
 
@@ -97,10 +99,17 @@ impl LocalDirectoryStore {
     }
 }
 
-// Define a function called storage_local_directory_read_file with parameter path - Purpose: Read one record file, giving null when it cannot be parsed
-fn storage_local_directory_read_file(path: &Path) -> Value {
+// Define a function called storage_local_directory_read_file with parameter path - Purpose: Read one record file, giving null when it cannot be parsed and an error when it repeats a key
+fn storage_local_directory_read_file(path: &Path) -> LedgerResult<Value> {
+    // Create the file bytes - Purpose: Unreadable files stay null as before so verification can report them
+    let Ok(bytes) = fs::read(path) else { return Ok(Value::Null) };
+    // Conditional block: If the record repeats a key - Purpose: Never let the last copy silently win in a hash chained ledger
+    if let Err(refusal) = repeated_key_checking_check_bytes(&bytes) {
+        // Return a storage error - Purpose: Make verification and every read fail clearly, naming the key and the place
+        return Err(error_model_storage(&format!("a stored record is refused: {}", refusal), &path.to_string_lossy()));
+    }
     // Return the parsed file or null - Purpose: Let verification report unreadable records instead of crashing
-    fs::read_to_string(path).ok().and_then(|text| serde_json::from_str(&text).ok()).unwrap_or(Value::Null)
+    Ok(serde_json::from_slice(&bytes).unwrap_or(Value::Null))
 }
 
 // Implement the store interface for the local directory - Purpose: Make the folder a ledger store
@@ -108,7 +117,7 @@ impl LedgerStore for LocalDirectoryStore {
     // Define reading the head - Purpose: Read only the newest file
     fn ledger_store_read_head(&self, family: Family, key: &str) -> LedgerResult<Option<Value>> {
         // Return the last file parsed - Purpose: Give the head
-        Ok(self.storage_local_directory_sequence_files(family, key).last().map(|(_, path)| storage_local_directory_read_file(path)))
+        self.storage_local_directory_sequence_files(family, key).last().map(|(_, path)| storage_local_directory_read_file(path)).transpose()
     }
     // Define create-if-absent - Purpose: Append safely even when writers race
     fn ledger_store_append_if_absent(&self, family: Family, key: &str, sequence: u64, record: &Value) -> LedgerResult<bool> {
@@ -153,12 +162,12 @@ impl LedgerStore for LocalDirectoryStore {
         // Create the path of the position - Purpose: Know which file to read
         let path = self.storage_local_directory_chain_folder(family, key).join(format!("{:012}.json", sequence));
         // Return the parsed file when it exists - Purpose: Give the stored record
-        Ok(if path.exists() { Some(storage_local_directory_read_file(&path)) } else { None })
+        if path.exists() { storage_local_directory_read_file(&path).map(Some) } else { Ok(None) }
     }
     // Define reading a chain - Purpose: Give records in order
     fn ledger_store_read_chain(&self, family: Family, key: &str) -> LedgerResult<Vec<Value>> {
         // Return every file parsed in position order - Purpose: Give the whole chain
-        Ok(self.storage_local_directory_sequence_files(family, key).iter().map(|(_, path)| storage_local_directory_read_file(path)).collect())
+        self.storage_local_directory_sequence_files(family, key).iter().map(|(_, path)| storage_local_directory_read_file(path)).collect()
     }
     // Define listing chains - Purpose: Let verification visit every chain
     fn ledger_store_list_chains(&self) -> LedgerResult<Vec<(Family, String)>> {
@@ -190,7 +199,7 @@ impl LedgerStore for LocalDirectoryStore {
         // Create the metadata path - Purpose: Know which file to read
         let path = self.root.join("metadata.json");
         // Return the parsed file when it exists - Purpose: Give the stored metadata
-        Ok(if path.exists() { Some(storage_local_directory_read_file(&path)) } else { None })
+        if path.exists() { storage_local_directory_read_file(&path).map(Some) } else { Ok(None) }
     }
     // Define writing metadata - Purpose: Refuse to overwrite
     fn ledger_store_write_metadata(&self, metadata: &Value) -> LedgerResult<bool> {

@@ -1,0 +1,59 @@
+{
+ "description": "A JSON input that repeats a key in one object is refused with exit two and nothing is recorded.",
+ "steps": [
+  {
+   "args": [
+    "initialize",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-23T09:00:00Z"
+   ],
+   "exit": 0,
+   "compare_output": true
+  },
+  {
+   "args": [
+    "record",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-23T10:00:00Z",
+    "--feature-manifest",
+    "inputs/manifest_repeated_key.json",
+    "--stats",
+    "inputs/statistics_neutral.json",
+    "--consumer-model-identifier",
+    "churn_v4"
+   ],
+   "exit": 2,
+   "compare_output": false
+  },
+  {
+   "args": [
+    "record",
+    "--ledger",
+    "{ledger}",
+    "--as-of",
+    "2026-12-23T10:00:00Z",
+    "--feature-manifest",
+    "inputs/manifest_v1.json",
+    "--stats",
+    "inputs/statistics_repeated_key.json",
+    "--consumer-model-identifier",
+    "churn_v4"
+   ],
+   "exit": 2,
+   "compare_output": false
+  },
+  {
+   "args": [
+    "verify_chain",
+    "--ledger",
+    "{ledger}"
+   ],
+   "exit": 0,
+   "compare_output": true
+  }
+ ]
+}

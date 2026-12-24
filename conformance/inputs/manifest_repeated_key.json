@@ -1,0 +1,5 @@
+{"features":[
+{"feature_identifier":"user_age","feature_version":"1.0.0","feature_version":"9.9.9","transform_hash":"sha256:ca49b7f39302b7886d53ed22b1579d1f4f5eea554e4b1ce756d7c42eb390b928","commit_hash":"1111111111111111111111111111111111111111","artifact_location":"gs://example-bucket/transforms/user_age_1.pkl","producer_job":"nightly_features"},
+{"feature_identifier":"account_tenure_months","feature_version":"1.0.0","transform_hash":"sha256:ba2ca75942bd239bbe5fa7666cc884ddd886e1ed41676ee844f350d100cc3380","commit_hash":"1111111111111111111111111111111111111111","artifact_location":"s3://example-bucket/transforms/tenure.pkl","producer_job":"nightly_features"},
+{"feature_identifier":"plan_type","feature_version":"1.0.0","transform_hash":"sha256:d353657dd5fe0954e37e2baf9b9fbb8e9a81e8f4171e5981d206b07bc514cc76","commit_hash":"1111111111111111111111111111111111111111","artifact_location":"abfss://container@example.dfs.core.windows.net/plan.pkl","producer_job":"nightly_features"}
+]}

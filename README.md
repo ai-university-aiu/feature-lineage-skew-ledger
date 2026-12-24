@@ -21,17 +21,17 @@
 
 Version 0.1.0 is a working Rust library and command-line program with a local-directory ledger.
 
-**Built and tested (53 tests passing in the default build and 77 with all features, on one Linux machine):** `initialize`, `record`, `record_skew`, `record_signoff`, `query`, `correlate`, `audit`, `verify_chain`, `create_checkpoint`, `export_bundle`, `verify_bundle`, and `show_schema`. Hash-chained, content-addressed records, signed checkpoints (Ed25519), the Audit Completeness Gate with waivers, backfill tagging, 17 published JSON schemas, JSON/CSV/DOT/SARIF output, neutral JSON / Evidently JSON / TensorFlow Data Validation text readers, and a 12-case byte-exact conformance suite. Optional cloud storage adapters for `gs://`, `s3://`, and `abfss://` locations are built behind three feature flags, and they are tested against a simulated store and against three free open source emulators on the same machine.
+**Built and tested (72 tests passing in the default build and 97 with all features, on one Linux machine):** `initialize`, `record`, `record_skew`, `record_signoff`, `query`, `correlate`, `audit`, `verify_chain`, `create_checkpoint`, `export_bundle`, `verify_bundle`, and `show_schema`. Hash-chained, content-addressed records, signed checkpoints (Ed25519), the Audit Completeness Gate with waivers, backfill tagging, 17 published JSON schemas, JSON/CSV/DOT/SARIF output, neutral JSON / Evidently JSON / TensorFlow Data Validation text readers, and a 13-case byte-exact conformance suite. Optional cloud storage adapters for `gs://`, `s3://`, and `abfss://` locations are built behind three feature flags, and they are tested against a simulated store and against three free open source emulators on the same machine.
 
 **NOT BUILT in 0.1.0:** the REST `serve` command and role-based access, the PostgreSQL adapter, any real-cloud test of the object-store adapters, the write-once checks of those adapters, `publish_views` and the warehouse views, the OpenLineage and dbt readers, the Google/Amazon/Azure secret providers, structured logs and metrics, and the thin libraries for Python, Java, JavaScript or TypeScript, Go, and C Sharp.
 
-**Compatibility matrix:** local directory is tested on one Linux machine; PostgreSQL is not built; for each of Google Cloud Platform, Amazon Web Services, and Microsoft Azure the adapter is **built**, it is **tested against a simulated store and against a free open source emulator** (moto 5.2.7 for Amazon, fake-gcs-server 1.56.1 and Google's storage-testbench for Google, Azurite 3.38.0 for Azure), and the real-cloud tests were **not run**, so all three are **untested on the real cloud**. The Google write was tested against Google's storage-testbench (through a small local helper in the tests that repairs two of its limits; see below), and Azurite has the blob endpoint only. See [the Completion document](docs/6_Completion_v6.txt) for the full, honest status.
+**Compatibility matrix:** local directory is tested on one Linux machine; PostgreSQL is not built; for each of Google Cloud Platform, Amazon Web Services, and Microsoft Azure the adapter is **built**, it is **tested against a simulated store and against a free open source emulator** (moto 5.2.7 for Amazon, fake-gcs-server 1.56.1 and Google's storage-testbench for Google, Azurite 3.38.0 for Azure), and the real-cloud tests were **not run**, so all three are **untested on the real cloud**. The Google write was tested against Google's storage-testbench (through a small local helper in the tests that repairs two of its limits; see below), and Azurite has the blob endpoint only. See [the Completion document](docs/6_Completion_v7.txt) for the full, honest status.
 
 ## Build and use
 
 ```bash
 cargo build --release          # one program file: target/release/feature_lineage_skew_ledger
-cargo test                     # 53 tests, including the conformance replay
+cargo test                     # 72 tests, including the conformance replay
 
 L=/tmp/demo_ledger
 B=target/release/feature_lineage_skew_ledger
@@ -61,7 +61,7 @@ All three flags switch on one shared base feature named `cloud_storage` (the onl
 ```bash
 cargo build --release --features google_cloud          # or amazon_web_services, or microsoft_azure
 cargo build --release --all-features                   # all three
-cargo test --all-features                              # 77 tests, no account and no network needed (16 emulator tests skip with a note)
+cargo test --all-features                              # 97 tests, no account and no network needed (16 emulator tests skip with a note)
 B=target/release/feature_lineage_skew_ledger
 $B initialize --ledger gs://my-bucket/ledgers/main     # then every other command takes the same --ledger form
 ```
@@ -112,6 +112,7 @@ Exit codes: `0` success, `1` a finding or failed gate, `2` input or configuratio
 
 ## Changelog
 
+- **0.1.0 plus repeated JSON key refusal** - every JSON input from outside the program, and every record read back from storage, now refuses an object that repeats a key (exit 2 for input files, exit 3 for stored records and bundle files) with the key, line, and column named; 19 new tests, no recorded output changed.
 - **0.1.0 plus Google write tests** - the Google adapter's real write was tested against Google's storage-testbench (4 new tests, 77 in the all-features build, skipped unless `EMULATOR_TESTS=1`), through a small local helper that repairs two limits of that emulator. No defect of the adapter or the tool was found and no product code changed. Real-cloud tests were not run.
 - **0.1.0 plus emulator tests** - the three cloud adapters were run against moto, fake-gcs-server, and Azurite (13 tests, skipped unless `EMULATOR_TESTS=1`). One defect was found and fixed: the Google adapter could not be pointed at an emulator and asked the cloud metadata address for a token, so it now honours `STORAGE_EMULATOR_HOST`. Real-cloud tests were not run.
 - **0.1.0 plus cloud adapters** - added optional `google_cloud`, `amazon_web_services`, and `microsoft_azure` features: location parsing, an object-store ledger adapter, one small module per platform. The version number stays 0.1.0 because bumping it would change a conformance output (the SARIF tool version). Real-cloud tests were not run.
@@ -122,12 +123,12 @@ Exit codes: `0` success, `1` a finding or failed gate, `2` input or configuratio
 | Document | What it holds |
 |---|---|
 | [Definition](docs/1_Definition_v1.txt) | what the tool is, what it is not, and why it exists (the vision) |
-| [Specification](docs/2_Specification_v1.txt) | the full product requirements |
+| [Specification](docs/2_Specification_v2.txt) | the full product requirements |
 | [Pseudocode](docs/3_Pseudocode_v1.txt) | every algorithm, written in English Readable Code |
-| [Architecture](docs/4_Architecture_v2.txt) | the Rust design and the platform adapters |
-| [Refinement](docs/5_Refinement_v6.txt) | what was measured, decided, and found by the tests |
-| [Completion](docs/6_Completion_v6.txt) | the honest status report and compatibility matrix |
-| [Demonstration](docs/7_Demonstration_v5.txt) | the real commands run and their results |
+| [Architecture](docs/4_Architecture_v3.txt) | the Rust design and the platform adapters |
+| [Refinement](docs/5_Refinement_v7.txt) | what was measured, decided, and found by the tests |
+| [Completion](docs/6_Completion_v7.txt) | the honest status report and compatibility matrix |
+| [Demonstration](docs/7_Demonstration_v6.txt) | the real commands run and their results |
 | [Announcing paper](paper/feature_lineage_skew_ledger_paper_v4.txt) | the scientific paper that announces version 0.1.0, its optional cloud adapters, and their emulator tests, with measured results and limits |
 
 ## How it is built
