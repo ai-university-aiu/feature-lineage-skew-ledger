@@ -44,6 +44,24 @@ The roster is the list of tools that belong to the family. A tool is on the rost
 
 ◦ test_set_access_ledger, repository test-set-access-ledger, admitted 2026-12-24.
 
+• Also admitted on 2026-12-24, as the second wave:
+
+◦ effective_config_auditor, repository effective-config-auditor, admitted 2026-12-24.
+
+◦ resume_equivalence_test, repository resume-equivalence-test, admitted 2026-12-24.
+
+◦ retrain_obligation_attestor, repository retrain-obligation-attestor, admitted 2026-12-24.
+
+◦ update_payload_inspector, repository update-payload-inspector, admitted 2026-12-24.
+
+◦ rollback_readiness_checker, repository rollback-readiness-checker, admitted 2026-12-24.
+
+◦ model_import_bom_reconciler, repository model-import-bom-reconciler, admitted 2026-12-24.
+
+◦ serving_config_portability_report, repository serving-config-portability-report, admitted 2026-12-24.
+
+◦ reference_coverage_probe, repository reference-coverage-probe, admitted 2026-12-24.
+
 • Tools that have only been proposed, such as those in the proposals document AIE_tools_proposals.txt, are not part of the family and are not governed as built tools until the Owner admits them.
 
 • When the Owner admits a tool, the change log records its whole-word name, its repository name, and the date, and the roster above is updated in the same change.
@@ -485,5 +503,7 @@ CHANGE LOG
 • 2026-12-23: This file is named CONSTITUTION.md, in respect of the README.md convention, but its content stays in plain text, with no Markdown formatting characters, in keeping with the plain-text rule. Approved by the Owner, D. R. Dison.
 
 • 2026-12-24. The Owner, D. R. Dison, admitted seven first-wave tools to the family: threshold_justification_register (repository threshold-justification-register), cache_key_auditor (repository cache-key-auditor), drift_metric_conformance_suite (repository drift-metric-conformance-suite), portability_lockin_scanner (repository portability-lockin-scanner), degradation_triage_tree (repository degradation-triage-tree), search_run_receipt (repository search-run-receipt), test_set_access_ledger (repository test-set-access-ledger).
+
+• 2026-12-24. The Owner, D. R. Dison, asked for the next wave, and eight more tools were admitted to the family: effective_config_auditor (repository effective-config-auditor), resume_equivalence_test (repository resume-equivalence-test), retrain_obligation_attestor (repository retrain-obligation-attestor), update_payload_inspector (repository update-payload-inspector), rollback_readiness_checker (repository rollback-readiness-checker), model_import_bom_reconciler (repository model-import-bom-reconciler), serving_config_portability_report (repository serving-config-portability-report), reference_coverage_probe (repository reference-coverage-probe).
 
 END OF CONSTITUTION OF THE PRIMITIVES
