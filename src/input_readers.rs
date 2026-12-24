@@ -10,6 +10,8 @@ use crate::input_readers_tensorflow::input_readers_tensorflow_parse;
 use crate::error_model::{error_model_invalid_input, error_model_storage, LedgerResult};
 // Import the record helpers - Purpose: Read fields of the parsed documents
 use crate::data_model::data_model_text;
+// Import the repeated key checker - Purpose: Refuse a JSON object that repeats a key before anything is parsed
+use crate::repeated_key_checking::repeated_key_checking_check_text;
 // Import the metric check - Purpose: Reject unknown metrics at the door
 use crate::skew_evaluation::skew_evaluation_is_valid_metric;
 
@@ -29,10 +31,20 @@ pub fn input_readers_read_limited_text(path: &str) -> LedgerResult<String> {
     fs::read_to_string(path).map_err(|failure| error_model_storage(&format!("cannot read the input as text: {}", failure), path))
 }
 
+// Define a function called input_readers_refuse_repeated_keys with parameters text and path - Purpose: Refuse JSON text whose object repeats a key, with the same error category as other invalid JSON
+pub fn input_readers_refuse_repeated_keys(text: &str, path: &str) -> LedgerResult<()> {
+    // Return the checked result - Purpose: Name the repeated key and its position, and let malformed text reach the usual parser
+    repeated_key_checking_check_text(text).map_err(|refusal| error_model_invalid_input(&format!("the file is not valid JSON: {}", refusal), path))
+}
+
 // Define a function called input_readers_read_json_file with parameter path - Purpose: Read and parse a JSON file
 pub fn input_readers_read_json_file(path: &str) -> LedgerResult<Value> {
+    // Create the file text - Purpose: Read it once within the size limit
+    let text = input_readers_read_limited_text(path)?;
+    // Refuse repeated keys - Purpose: A repeated key is a mistake or tampering, never silently resolved
+    input_readers_refuse_repeated_keys(&text, path)?;
     // Return the parsed JSON or an invalid input error - Purpose: Never guess at unreadable content
-    serde_json::from_str(&input_readers_read_limited_text(path)?).map_err(|failure| error_model_invalid_input(&format!("the file is not valid JSON: {}", failure), path))
+    serde_json::from_str(&text).map_err(|failure| error_model_invalid_input(&format!("the file is not valid JSON: {}", failure), path))
 }
 
 // Define a function called input_readers_read_manifest with parameter path - Purpose: Read the feature manifest and check its shape
@@ -114,6 +126,8 @@ pub fn input_readers_parse_neutral(document: &Value, path: &str) -> LedgerResult
 pub fn input_readers_read_statistics(path: &str) -> LedgerResult<Vec<Value>> {
     // Create the file text - Purpose: Inspect it to detect the format
     let text = input_readers_read_limited_text(path)?;
+    // Refuse repeated keys - Purpose: Statistics are evidence and a repeated key could hide a measurement
+    input_readers_refuse_repeated_keys(&text, path)?;
     // Conditional block: If the text parses as JSON - Purpose: Choose between the neutral and Evidently readers
     if let Ok(document) = serde_json::from_str::<Value>(&text) {
         // Conditional block: If the document says it is neutral JSON - Purpose: Use the neutral reader

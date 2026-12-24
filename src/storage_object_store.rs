@@ -14,6 +14,8 @@ use crate::canonical_json::canonical_json_serialize;
 use crate::data_model::{data_model_family_from_name, data_model_family_name, Family};
 // Import the error types - Purpose: Report failures with exit code three
 use crate::error_model::{error_model_storage, LedgerError, LedgerResult};
+// Import the repeated key checker - Purpose: Refuse a stored record that repeats a key, since tampered storage must fail loudly
+use crate::repeated_key_checking::repeated_key_checking_check_bytes;
 // Import the store interface - Purpose: Implement it
 use crate::ledger_store::{LedgerStore, StoreCapabilities};
 
@@ -135,8 +137,15 @@ impl ObjectStoreLedger {
     fn storage_object_store_read_value(&self, tail: &str) -> LedgerResult<Option<Value>> {
         // Create the object path - Purpose: Know which object to read
         let path = self.storage_object_store_path(tail)?;
-        // Return the parsed document when the object exists - Purpose: Let verification report unreadable records instead of crashing
-        Ok(self.storage_object_store_read_bytes(&path)?.map(|bytes| serde_json::from_slice(&bytes).unwrap_or(Value::Null)))
+        // Read the object bytes or report a missing object as none - Purpose: Check the exact stored bytes before any parsing
+        let Some(bytes) = self.storage_object_store_read_bytes(&path)? else { return Ok(None) };
+        // Conditional block: If the record repeats a key - Purpose: Never let the last copy silently win in a hash chained ledger
+        if let Err(refusal) = repeated_key_checking_check_bytes(&bytes) {
+            // Return a storage error - Purpose: Make verification and every read fail clearly, naming the key and the place
+            return Err(error_model_storage(&format!("a stored record is refused: {}", refusal), tail));
+        }
+        // Return the parsed document or null - Purpose: Unparseable records stay null as before so verification can report them
+        Ok(Some(serde_json::from_slice(&bytes).unwrap_or(Value::Null)))
     }
     // Define a function called storage_object_store_list_tails with parameter tail - Purpose: List the object paths under a folder as sorted text, relative to the ledger folder
     fn storage_object_store_list_tails(&self, tail: &str) -> LedgerResult<Vec<String>> {

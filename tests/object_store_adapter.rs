@@ -6,6 +6,8 @@ mod common;
 use std::sync::{Arc, Mutex};
 // Import the async trait macro - Purpose: Implement the object store trait by hand
 use async_trait::async_trait;
+// Import the extension methods - Purpose: Let the tampering test read and write whole objects
+use object_store::ObjectStoreExt;
 // Import the stream type - Purpose: Match the listing signatures
 use futures::stream::BoxStream;
 // Import the object store pieces - Purpose: Build the simulated store and the hand-written fake
@@ -350,4 +352,30 @@ fn failures_map_to_exit_code_three_name_the_location_and_hide_secrets() {
             assert!(!failure.message.contains("SECRET") && !failure.detail.contains("SECRET"));
         }
     }
+}
+
+// Test a stored object with a repeated key - Purpose: A tampered cloud record must fail clearly, offline through the simulated store
+#[test]
+// Define the test called a cloud record with a repeated key is refused - Purpose: Hold the checks of this one behaviour
+fn a_cloud_record_with_a_repeated_key_is_refused() {
+    // Parse the location - Purpose: Use the real parser
+    let ParsedLocation::Cloud(cloud) = location_parsing_parse("gs://bucket/ledger").unwrap() else { panic!("not a cloud location") };
+    // Create the simulated store - Purpose: Keep a handle so the test can play the attacker
+    let memory = Arc::new(InMemory::new());
+    // Create the ledger over it - Purpose: Use the real adapter
+    let ledger = storage_object_store_new(memory.clone(), &cloud.path, &location_parsing_describe(&cloud), 64 * 1024 * 1024).unwrap();
+    // Fill the ledger - Purpose: Give it records through the real code
+    fill(&ledger);
+    // Check it reads clean - Purpose: A baseline before tampering
+    assert!(ledger.ledger_store_read_all_records().is_ok());
+    // Find one stored record - Purpose: Choose the object to tamper with
+    let location = futures::executor::block_on(futures::TryStreamExt::try_collect::<Vec<_>>(memory.list(Some(&Path::from("ledger/records"))))).unwrap().remove(0).location;
+    // Read its bytes - Purpose: Rewrite it with a repeated key
+    let original = futures::executor::block_on(async { memory.get(&location).await.unwrap().bytes().await.unwrap() });
+    // Rewrite the object - Purpose: Insert a repeated key after the first brace
+    futures::executor::block_on(memory.put(&location, PutPayload::from(String::from_utf8(original.to_vec()).unwrap().replacen('{', "{\"zz_cloud\":1,\"zz_cloud\":2,", 1).into_bytes()))).unwrap();
+    // Read everything again - Purpose: The tampered record must be refused
+    let failure = ledger.ledger_store_read_all_records().unwrap_err();
+    // Check the exit code and message - Purpose: Storage error with the key and position named
+    assert!(error_model_exit_code(failure.kind) == 3 && failure.message.contains("zz_cloud") && failure.message.contains("line 1"), "{}", failure.message);
 }

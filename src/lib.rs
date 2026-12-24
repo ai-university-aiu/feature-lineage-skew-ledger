@@ -68,6 +68,8 @@ pub mod ledger_store;
 pub mod ledger_verification;
 // Declare the recording module - Purpose: Append records
 pub mod recording;
+// Declare the repeated key checking module - Purpose: Refuse JSON objects that repeat a key
+pub mod repeated_key_checking;
 // Declare the report rendering module - Purpose: Write output formats
 pub mod report_rendering;
 // Declare the schema publication module - Purpose: Publish schemas
