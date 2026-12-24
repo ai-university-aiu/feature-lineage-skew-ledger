@@ -1,5 +1,5 @@
 // Compile this file only when a cloud feature is on - Purpose: The default build must not need the object store code
-#![cfg(feature = "object_store_adapter")]
+#![cfg(feature = "cloud_storage")]
 // Declare the shared helper module - Purpose: Reuse the test data builders
 mod common;
 // Import the shared pointer and the lock - Purpose: Let the spy be shared between the adapter and the test

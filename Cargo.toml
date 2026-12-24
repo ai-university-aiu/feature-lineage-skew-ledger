@@ -22,10 +22,10 @@ tokio = { version = "1", optional = true, default-features = false, features = [
 futures = { version = "0.3", optional = true, default-features = false, features = ["std", "executor"] }
 
 [features]
-object_store_adapter = ["dep:object_store", "dep:tokio", "dep:futures"]
-google_cloud = ["object_store_adapter", "object_store/gcp"]
-amazon_web_services = ["object_store_adapter", "object_store/aws"]
-microsoft_azure = ["object_store_adapter", "object_store/azure"]
+cloud_storage = ["dep:object_store", "dep:tokio", "dep:futures"]
+google_cloud = ["cloud_storage", "object_store/gcp"]
+amazon_web_services = ["cloud_storage", "object_store/aws"]
+microsoft_azure = ["cloud_storage", "object_store/azure"]
 
 [dev-dependencies]
 proptest = "1"

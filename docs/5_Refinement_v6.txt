@@ -1,0 +1,370 @@
+5_Refinement_v6.txt
+Repository: feature-lineage-skew-ledger - Version 6 - 2026-12-23
+
+PURPOSE OF THIS DOCUMENT
+
+This Refinement records what was measured, tested, decided, and changed while building version 0.1.0 of the Feature Lineage Skew Ledger, then while adding the optional cloud storage adapters on the branch feature/cloud-storage-adapters, then while testing those adapters against free open source storage emulators on the branch feature/emulator-tests, and then while testing the Google adapter's real write against Google's own storage-testbench on the branch feature/google-write-tests.
+
+It replaces the version five document, which is now in the archive folder, and it only reports things that were actually run.
+
+Test-driven development (TDD, the practice of writing a test first, then just enough code to pass it, then cleaning up) was used in both of its schools, as the Constitution requires.
+
+THE TWO TEST SCHOOLS AS THEY WERE ACTUALLY USED
+
+The Chicago School (also called the classicist style) checks results with real collaborating parts, and it was used for the core logic.
+
+The core logic tests use a real in-memory store and a real folder on disk, and they check outputs and stored records.
+
+The London School (also called the mockist style) tests one unit alone with hand-written stand-ins called mocks or fakes, and it was used at the boundaries.
+
+The boundary tests use a hand-written fake of the storage interface, a hand-written fake of the secret source, and a hand-written fake of the output sink.
+
+These fakes record the calls made to them, and the tests check those calls.
+
+WHAT THE TESTS FOUND
+
+A bundle test found a real defect.
+
+The code that decides which family a record belongs to looked only for an identifier field, and skew records and signoffs also carry an entry reference, so they were wrongly written into the entries file of a bundle.
+
+The defect was fixed by checking the identifier field that only one family owns, with entries checked last, and the bundle test now passes.
+
+A test of timestamps failed once because the test itself held a wrong constant, and the code was right.
+
+The test constant was corrected against an independent calculation made with the standard date tools of the machine.
+
+A manual run found that closing the reading end of a pipe made the program print a stack trace.
+
+The program now ignores write failures on standard output and standard error, so no stack trace is printed.
+
+One test run of the conformance suite found a case whose expected exit code was wrong, because the pinned input in that case really had complete evidence.
+
+The case was changed to pin a feature that really lacks a baseline.
+
+DECISIONS MADE WHERE THE DOCUMENTS WERE SILENT
+
+Records are held as JSON values and not as typed structures, because tamper checks, hashing, and output all work on the same document, and this keeps every stored byte exactly what was hashed.
+
+The published JSON schemas describe every record, and the schema tests check real outputs against them.
+
+Canonical JSON is written by the tool itself, with keys sorted by their sixteen-bit code units as RFC 8785 requires, integers without a decimal point, whole-number floats written as integers, and an explicit plus sign in positive exponents.
+
+The canonical writer relies on the shortest round-trip number text of the serde_json library for other fractions, and it has not been checked against the full RFC 8785 number test vectors, so that limit is stated here.
+
+The hash is SHA-256 (Secure Hash Algorithm 256-bit) from the sha2 crate, and signatures are Ed25519 from the ed25519-dalek crate.
+
+The licenses of the crates, as reported by Cargo, are MIT or Apache-2.0 for sha2, serde_json, proptest, and tempfile, and BSD-3-Clause for ed25519-dalek, which is a permissive license.
+
+The command line is parsed by a small hand-written parser and not by the clap library, so that every command lists exactly the flags it accepts and a mistyped flag exits two instead of being ignored.
+
+A checkpoint carries a sequence_number field, which the Specification does not list, so that checkpoints can be chained like every other record.
+
+The flag --policy was added to record, record_skew, record_signoff, and correlate, because the Specification says a threshold may come from the audit policy but names no flag for it on those commands.
+
+The flag --recorded-by was added to every command, with the environment variable FEATURE_LINEAGE_SKEW_LEDGER_PRINCIPAL as an alternative, because recorded_by must come from the caller and not from input records.
+
+The flag --as-of sets the clock for every command, including the recorded_at time of new records, which makes whole runs reproducible.
+
+A baseline or monitoring measurement with no window uses the recording time for both ends of its window.
+
+A waiver that names no entry covers every entry of its model, and a finding that has no entry can only be covered by a waiver that names no entry.
+
+A signoff or waiver recorded later than the --as-of time is ignored by the audit, so an audit with an early --as-of time sees the world as it was.
+
+Recording a version again with a different transform hash is allowed and appends a new entry, so the history shows it, and the audit uses the newest entry that is not a backfill.
+
+A version that goes down is also recorded, because the ledger records what it is given.
+
+The bundle writer always writes the JSON files, and the csv format adds the CSV files, because verify_bundle reads the JSON files.
+
+The bundle manifest is not signed, and verify_bundle relies on the signature of the checkpoint inside the bundle.
+
+The local directory adapter reports that it can prove write-once behavior because every record file is marked read-only, and this is a weak promise that the owner of the folder can undo, which is stated again in the Completion document.
+
+The commands serve, publish_views, and the OpenLineage and dbt readers answer with exit code two and a plain message that they are not built.
+
+The adapter for postgresql:// locations answers with exit code three and a plain message that it is not built.
+
+The adapters for gs://, s3://, and abfss:// locations answer with exit code three and the same plain message in the default build, and they work in a build made with the matching feature flag, as the next sections describe.
+
+THE CLOUD STORAGE ADAPTERS - DECISIONS AND FINDINGS
+
+An adapter (a thin piece of code that translates between the tool's own storage interface and one platform's storage service) was added for each of the three clouds, and each one is switched on by an optional Cargo feature flag (a named switch that decides whether some code is compiled).
+
+The three flags are google_cloud, amazon_web_services, and microsoft_azure, and a fourth internal flag named cloud_storage is switched on by any of the three, and until the rename recorded below that internal flag was named object_store_adapter.
+
+The default build has none of the flags on, so it compiles no cloud code and gains no new dependency, and its commands behave exactly as before.
+
+Choice of implementation: the open source object_store crate (a Rust library, licensed MIT or Apache-2.0, that offers one interface over Google Cloud Storage, Amazon Simple Storage Service, and Azure Blob Storage) was chosen over writing a small HTTP client for each cloud.
+
+The reasons are that the crate already implements request signing, retries, and the create-only write for all three clouds, that its builders read the standard credential search of each platform, and that writing and testing three signing schemes by hand without any cloud account would be far more likely to contain mistakes that no test here could find.
+
+The cost is a larger dependency tree, which is why the crate is optional, and why it is kept out of the default build.
+
+The crate is driven synchronously through a small current-thread runtime (a minimal engine from the tokio crate that runs one asynchronous request at a time), so the rest of the tool stays synchronous and unchanged.
+
+The core never names a vendor.
+
+The module location_parsing turns location text into a local path or into a platform, a container, an optional account, and a path, and the module ledger_store opens the matching adapter.
+
+The module storage_object_store turns any object_store client into the same storage interface that the local directory uses, and it knows nothing about any cloud.
+
+The three modules platform_google_cloud, platform_amazon_web_services, and platform_microsoft_azure are the only places that name a cloud, each is compiled only with its own flag, and each builds its client with the from_env builder of the crate, which means the standard credential search of that platform, such as environment variables, credential files, and an attached service identity.
+
+The core never sees a credential, and no error message ever copies the text of a client failure, because that text could echo request details.
+
+Every error message names only the location, such as s3://bucket/path, and a fixed plain reason.
+
+Location forms accepted are gs://bucket/path, s3://bucket/path, and abfss://container@account.dfs.core.windows.net/path.
+
+The short form abfss://container/path is refused, because the Specification does not define it, and nothing is guessed from the environment.
+
+A trailing slash is removed, an empty path means the container root, and a path with an empty segment, a dotted segment, a percent sign, a backslash, or a control character is refused with exit code three.
+
+The percent sign is refused so that an encoded dot such as %2e%2e cannot hide a traversal.
+
+Object layout: a ledger lives under its path, with metadata.json at the top, and each record is one object named records, the family, the chain key, and a twelve-digit position, ending in .json.
+
+The chain key is written with every byte other than letters, digits, underscore, and dash as a dot followed by two hexadecimal digits, because the object_store path rules refuse a percent sign, and this encoding reverses exactly.
+
+Appending uses the create-only write of the crate, which becomes if-generation-match zero on Google Cloud Storage, and a conditional create on Amazon S3 and Azure Blob Storage, so that exactly one of two racing writers wins, and the loser gets false and retries as the tool already does.
+
+Both an already-exists answer and a failed-precondition answer are treated as a lost race.
+
+The Architecture document says the chain head is found by doubling and then halving, and that is NOT what was built.
+
+The adapter lists the objects under the chain folder, sorts the positions, and reads the newest, which is simpler, deterministic, and correct on the three clouds because their listings are strongly consistent, but it costs one listing request per head read, in proportion to the length of the chain.
+
+The tracked refinement object_store_head_probe records that the probing method may be added later if long chains make listing too slow.
+
+The size limit already used for input files, 64 mebibytes, is applied to every object, and the adapter first asks for the object's size and refuses to fetch the body of a larger object, which the London style test proves by showing that no body request was sent.
+
+Listings are sorted by the tool and never trusted to arrive sorted.
+
+The adapter reports write-once as not provable, because it does not check S3 Object Lock, a bucket retention lock, or immutable blob storage, so a ledger created with require_write_once refuses to start on any cloud, which is the safe answer.
+
+Errors are mapped by kind only: a missing object reads as nothing, and a denied, unauthenticated, unreachable, or oversized case gives the storage error with exit code three and the location in the message.
+
+The version number stays 0.1.0 in Cargo.toml and in the version text that the SARIF output prints, because bumping it to 0.2.0 would change the bytes of one conformance output, and the task allowed a bump only if no conformance byte changed.
+
+No defect in the existing tool was found during this change, and the one inconsistency noticed, that the Architecture document describes a head probe that was not built, is recorded above and in the tracked refinements, and the Architecture document itself was not versioned, so this Refinement is where the difference is stated.
+
+One mistake was made during manual checking and is reported here for honesty.
+
+The command-line program built with all three flags was run once with the location s3://example-bucket/ and no credentials set, to look at the error text, and this made the client try to reach the network, which the plan said must never happen, and it ended with the plain unreachable error.
+
+No credential was used or looked for, and the automated tests never touch the network.
+
+THE TESTS THAT EXIST
+
+There are 53 tests in the default build and 60 tests in a build with all three flags, and every one passes.
+
+The default build has the original 44 tests plus 9 location parsing tests, and the all-features build has 8 more adapter tests and 1 fewer location test, because one location test only makes sense when no cloud flag is on.
+
+The Chicago style tests number 21 in the core logic file, 7 in the local directory file, 3 in the inputs and schemas file, 2 in the conformance file, 8 or 9 in the location parsing file, and 5 of the 8 adapter tests.
+
+The Chicago style adapter tests are the one showing that the same input recorded through a gs-style, an s3-style, and an abfss-style location gives output byte-identical to the local directory, the racing writers test, the odd key and sorted listing test, the container root test, and the missing object test, and all of them use the InMemory store of the object_store crate, which is a simulated store and not a cloud.
+
+The London style tests number 5 in the boundaries file and 3 of the 8 adapter tests.
+
+The London style adapter tests use a hand-written fake of the object_store client that logs every request, and they check the exact create-only write path, that a size check comes before a body read, that nothing is ever deleted, that an oversized object is never fetched, and that denied, unauthenticated, and unreachable failures map to exit code three, name the location, and never print the secret text that the fake hides inside its errors.
+
+The property tests number 6 and are run by the proptest library with its default of 256 generated cases each, except the disk test, which runs 24 cases.
+
+The property tests check that canonical output never depends on key order, that any single edit to any record is detected, that removing any record before the tail is detected, that timestamps round trip, that the verdict matches its definition, and that any chain key survives the folder encoding.
+
+The conformance suite has 12 cases and compares 72 outputs byte for byte, and a second test runs every case twice and checks that both runs are identical.
+
+The conformance case groups that exist are tamper_detection, missing_evidence, waivers, backfill, input_formats, deterministic_output, location_forms, idempotent_recording, correlation, bundle, and basic_flow.
+
+The conformance group named concurrency exists as a real-file test of four racing writers and not as a replayed case.
+
+The conformance group named library_parity does not exist, because no official library was built.
+
+MEASURED PERFORMANCE
+
+One run on a machine with 20 processor cores and a memory-backed temporary folder, using the release program, recorded 1000 features and 1000 baseline skew records in 0.20 seconds.
+
+One run audited a model with 1000 input features in 0.13 seconds.
+
+One run verified 2001 records in 0.09 seconds.
+
+These are single runs and not the median over twenty runs that the plan asked for, they used a memory-backed folder and not a solid-state disk, and they say nothing about one million records.
+
+The target of verifying one million records in sixty seconds has not been measured.
+
+QUALITY RULES CHECKED AT THE GATE
+
+The English Readable Code checker script reported zero violations for all 47 Rust files, which are the source files, the test files, and the shared test helper.
+
+No source file is longer than 253 lines, no test file is longer than 431 lines, and no function is longer than 50 lines, counting its comment lines, as checked by a script.
+
+The cargo clippy linter reported no warnings on the final code, both with the default features and with all features.
+
+The code was not run through cargo fmt, because splitting long lines would separate code from the comment above it.
+
+No secret appears in code, and signing keys are only accepted as secret references of the environment or file form.
+
+THE RISK REGISTER AFTER THE BUILD
+
+The risk of object stores differing in create-if-absent behavior is still open, because the adapters were never run against a real cloud, and the tests only show that the adapter code turns the answers of a simulated store correctly.
+
+The risk that the conditional create is not honored by an Amazon S3 compatible store that lacks it is open, and it is untested.
+
+The risk of a cut chain tail is reduced by checkpoints and tested, but nothing forces checkpoints to be frequent.
+
+The risk of untrustworthy transform hashes is unchanged, because the ledger records what it is given.
+
+The risk of changing input formats is reduced by the neutral JSON format, and the TensorFlow and Evidently readers read only the subsets named in the Completion document.
+
+The risk of the correlation being mistaken for proof is reduced by the caution text, which is in every report and is checked by a test.
+
+THE EMULATOR TESTS AND WHAT THEY FOUND
+
+An emulator is a free program that imitates a cloud service on the same computer, so that code can be run against something that answers like the service without any account, any credential, or any real cloud.
+
+The adapters for gs://, s3://, and abfss:// locations were run for the first time against three emulators that were already running on this computer and listening on 127.0.0.1 only, and no real cloud was contacted.
+
+• Amazon Simple Storage Service look-alike: moto, version 5.2.7, at http://127.0.0.1:5001, which is under the Apache License 2.0 according to its LICENSE file.
+
+• Google Cloud Storage look-alike: fake-gcs-server, version 1.56.1, at http://127.0.0.1:4443, which is under a BSD-style licence with two conditions (the Simplified BSD form) according to its LICENSE file.
+
+• Azure Blob Storage look-alike: Azurite, version 3.38.0, blob service only, at http://127.0.0.1:10000, which is under the MIT License according to its LICENSE file.
+
+The tests are in the new file tests/emulator_storage.rs, they are compiled only with the cloud feature flags, and they skip with a printed note unless the environment variable EMULATOR_TESTS is set to 1, so plain cargo test stays hermetic (it uses no network).
+
+Every test makes its own container with a unique name that starts with feature-lineage-skew-ledger (with hyphens, because bucket and container names may not hold underscores), and it deletes every object and the container when it ends, even when it fails.
+
+Each platform has four tests: write then read back byte for byte with exists true and false and a sorted listing compared with the local directory, a missing ledger or container giving exit code 3, an oversized object refused after the size request, and the headline commands initialize, record, create_checkpoint, verify_chain, and audit giving the same exit codes and the same output as on a local folder once only the location text is masked.
+
+A thirteenth test runs without any emulator and checks that the Google emulator variable becomes a plain http address.
+
+How each emulator is pointed at: Amazon uses the standard variables AWS_ENDPOINT_URL and AWS_ALLOW_HTTP with dummy keys and the path-style addressing that the crate uses by default, and it needed no code change.
+
+Azure uses the standard variable AZURE_STORAGE_USE_EMULATOR set to true, which makes the crate use the public development account devstoreaccount1 and its published development key at 127.0.0.1:10000, and it needed no code change, but the location must name the account devstoreaccount1, such as abfss://container@devstoreaccount1.dfs.core.windows.net/path.
+
+Azurite offers the blob endpoint only and not the dfs endpoint, and the adapter talks to the blob endpoint, so this limit changes nothing for the tests, and it means that the dfs host name in the location text is only a name for the account and is never contacted.
+
+Google needed a code change, described next.
+
+DEFECT FOUND AND FIXED: the Google adapter could not be pointed at an emulator, and it asked the cloud metadata address for a token.
+
+With no credentials set, the Google client builder fell back to the instance metadata server at the link-local address 169.254.169.254, retried for about twelve seconds, and failed, and the crate's own setting that skips signatures did not stop that token request on the write path.
+
+The fix is in the module platform_google_cloud: when the standard storage emulator variable STORAGE_EMULATOR_HOST is set (the convention of Google's own tools, such as 127.0.0.1:4443 or a full address), the adapter sends every request to that address with an empty bearer token and the skip-signature setting, so that no credential is read and no token request is ever made.
+
+A bare host and port means plain http, an empty value means no emulator, and a real run with the variable unset behaves exactly as before.
+
+No secret is accepted or logged by this path, the code sits behind the same google_cloud feature, and the default build gained no dependency, which was checked.
+
+The new hermetic test google_emulator_host_variable_becomes_a_plain_http_address covers the conversion, and the four Google emulator tests failed before the fix and pass after it.
+
+LIMIT OF THE GOOGLE EMULATOR: fake-gcs-server 1.56.1 does not accept the upload route that the object_store crate uses.
+
+The crate writes with the XML interface, a plain PUT of the object to the bucket address, and fake-gcs-server answers it with a 400 error that says invalid uploadType, because it implements only the JSON upload route for writes, while its reads, size requests, and listings work.
+
+This is a limit of the emulator and not a defect of the adapter, and it was not worked around by changing the adapter to a different interface.
+
+The Google tests therefore seed the emulator through its JSON upload route with curl, using the object names that the adapter itself would write, and then run the adapter's reads, size requests, and listings against those objects.
+
+One Google test checks that the adapter's own write is refused by the emulator and mapped to a storage error with exit code 3 and does not hang or panic.
+
+The Google headline test runs initialize, record, and create_checkpoint on a local folder, copies those files into the bucket, and then compares verify_chain and audit run on the gs:// location with the same two commands run on the local folder, so the Google result covers reading, listing, and verification but not the adapter's create-only write.
+
+The create-only write on Google and its precondition were therefore NOT tested against any Google look-alike, and they remain untested.
+
+The conditional create on Amazon was tested against moto and on Azure against Azurite, and in both a second write to the same position lost and the first stayed, which closes the earlier open risk for those two emulators only.
+
+A NOTE ABOUT TWO KEY SPELLINGS: the local directory adapter writes an odd chain key with percent signs, such as a%2Fb, and the object store adapter writes it with a dot and two hexadecimal digits, such as a.2Fb, as already recorded above.
+
+A local ledger folder copied as it is into a bucket therefore reads correctly for ordinary keys, which use letters, digits, underscores, and dashes, and does not read for keys that need escaping unless the key folder names are re-spelled, which the Google tests do with the adapter's own encoder.
+
+This is recorded as a known limit and not changed, because the two spellings are each correct for their own storage and the Specification does not ask for byte-identical file names across adapters.
+
+A NOTE ABOUT A TEST MISTAKE THAT WAS FOUND AND REMOVED: a first version of the oversized test reused one client for a direct upload and for the ledger, and the ledger read took 30 seconds on Azure, because the connection pool of a client belongs to the runtime that first used it.
+
+The product code is not affected, because it builds one client and drives it with one runtime, and the test now builds a fresh client for the ledger.
+
+THE RESULT OF THE EMULATOR RUN: with EMULATOR_TESTS set to 1 and all features, the 12 emulator tests passed (4 each on Amazon, Google, and Azure), the hermetic test passed, and all 73 tests of the all-features build passed.
+
+Not tested by any emulator: the standard credential searches of the three platforms, the attached service identities, real access control and denial, real latency and consistency, real error text, the Google create-only write, write-once enforcement, and the four-platform identical answer on real clouds.
+
+The tracked refinement emulator_gap_google_write was then worked on, and its result is in the next section.
+
+THE GOOGLE WRITE TEST AGAINST STORAGE-TESTBENCH
+
+A second free open source Google emulator was used, which is Google's own storage-testbench (Apache-2.0, commit 34353fb dated 2026-11-30), already running on this computer at 127.0.0.1:9000, because it accepts the XML-style object upload that the adapter writes with, which fake-gcs-server 1.56.1 does not.
+
+The address is read from the variable GOOGLE_TESTBENCH_HOST, which defaults to 127.0.0.1:9000, the tests skip with a printed note unless EMULATOR_TESTS is 1, and they skip with another note if nothing answers at that address.
+
+The four new tests are in tests/emulator_storage.rs, and each creates a bucket whose name starts with feature-lineage-skew-ledger-testbench, through the testbench's JSON interface, and deletes its objects and the bucket through the JSON interface when it ends, because the testbench's XML-style delete is not implemented.
+
+Because the address of the Google emulator lives in one process-wide variable, STORAGE_EMULATOR_HOST, the Google tests now take turns with a lock, and each sets the variable to its own emulator, so the fake-gcs-server tests and the testbench tests can run together.
+
+WHAT THE FIRST RUNS SHOWED, READ FROM THE EMULATOR'S OWN REPLIES: the write reached the testbench and was stored, and the testbench enforced the create-only precondition (a hand-made write with the header x-goog-if-generation-match set to 0 on an existing object was answered with 412), but its reply to the write carries no ETag header and its XML-style replies to reads and size requests carry no ETag or Last-Modified header, and its XML-style list answers 404.
+
+The object_store crate needs an ETag in the reply to a write and a Last-Modified time in the reply to a size request, and real Google sends both, so these are limits of the emulator and not defects of the adapter or the tool, and the adapter was not changed.
+
+To test the adapter's real requests anyway, the test file starts a small helper inside the test file, which listens on 127.0.0.1 only, forwards every request of the adapter unchanged to the testbench, and makes only two repairs for emulator limits: it adds the ETag and Last-Modified headers that the testbench leaves out of its replies to object reads and writes (real Google sends them, and the object_store crate refuses a reply without them), and it answers the XML-style list request from the testbench's own JSON listing, because the testbench answers the XML-style list with 404.
+
+The adapter's requests, their bodies, their preconditions, and the bytes stored are all real, and the testbench's own 412 answer to a second write is passed through unchanged, so the loss of the second write is the testbench's decision and not the helper's.
+
+What the helper changes is therefore the reply headers and the list, and a test that goes straight to the testbench, with no helper, records the raw limits by printing them: the adapter's write is stored but the client reports a missing ETag header, the adapter's delete fails with 405, and a 12 mebibyte upload fails with the same missing ETag header.
+
+The four tests passed: the write, read-back, and create-only test (six odd keys, appended twice each, the first winning and the second losing, compared with a local folder, and then every object in the bucket compared byte for byte with the file the local folder holds, read through the JSON interface), the missing and oversized test (exit code 3 for a missing ledger and a missing bucket, and an object of 2000 bytes written by the adapter refused with a limit of 1000 bytes after the size request), the headline test (initialize, record, create_checkpoint, verify_chain, and audit on a gs:// location with every exit code and every byte of output equal to a local folder once the location is masked, and then the bytes in the bucket equal to the local files), and the limits test.
+
+No defect of the tool was found, and no product code was changed.
+
+Still not tested for Google: a real Google service, the adapter's write without the helper, the adapter's list without the helper, the adapter's delete, the large upload, and the credential search.
+
+The tracked refinement emulator_gap_google_write is therefore closed for the testbench with the limits above, and a new tracked refinement google_real_service_write stays open.
+
+THE PHASE GATE CHECKLIST AFTER THE BUILD
+
+The Refinement gate asks that tests pass in both schools, every Must have requirement is implemented, the quality rules are met, and the Definition is re-read.
+
+Tests pass in both schools, and the quality rules are met.
+
+Not every Must have requirement is implemented, because the REST interface, the PostgreSQL adapter, the OpenLineage and dbt readers, the cloud secret providers, and role-based access are not built, so this gate is only partly met.
+
+The Definition was re-read and not changed.
+
+THE TRACKED REFINEMENTS LIST
+
+The refinement hash_algorithm_agility is still open, and only sha256 is accepted.
+
+The refinement signature_default is still open, and signatures are optional unless the audit policy sets require_signature.
+
+The refinement checkpoint_cadence is still open, and no audit fails because a checkpoint is old.
+
+The refinement warehouse_ledger_store is still open and untouched.
+
+The refinement pagination_and_streaming is still open, and histories are returned whole.
+
+The refinement foreign_function_interface is still open and untouched.
+
+The refinement multi_tenant_ledgers is still open and untouched.
+
+The refinement object_store_head_probe is new and open, and it asks whether the head of a long chain should be found by doubling and halving, as the Architecture document says, instead of by listing.
+
+The refinement object_store_write_once_check is new and open, and it asks that the adapters check S3 Object Lock, a bucket retention lock, and immutable blob storage, so that require_write_once can start on a cloud.
+
+The refinement emulator_gap_google_write is closed for storage-testbench with the limits recorded above, and the refinement google_real_service_write is new and open, and it asks that the Google write, list, delete, and large upload be tested against the real service when an account exists.
+
+THE RENAME OF THE SHARED CLOUD BASE FEATURE
+
+The Cargo feature that the three provider features switch on was named object_store_adapter, and it is renamed to cloud_storage in this change, so that the six tools of the family share one name for it.
+
+The rename touched the Cargo manifest, the conditional compilation lines in src/lib.rs and src/ledger_store.rs, and the two cloud test files, and nothing else in the code.
+
+The provider feature names google_cloud, amazon_web_services, and microsoft_azure did not change.
+
+The file tests/object_store_adapter.rs keeps its file name, because it is a test file name and not a feature name.
+
+The YAML library switch does not apply to this tool, because the tool does not use a YAML library.
+
+A search of the whole repository outside the archive folders found no remaining mention of the old feature name in a form other than this history.
+
+The test counts did not change: 53 tests in the default build and 77 with all features, both before and after the rename, with zero failures.
+
+No conformance output changed, and the default build still has no cloud dependency, as shown by cargo tree.

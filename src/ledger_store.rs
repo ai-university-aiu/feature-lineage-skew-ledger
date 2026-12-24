@@ -52,7 +52,7 @@ pub trait LedgerStore {
 }
 
 // Define the largest object size a cloud ledger will read - Purpose: Apply the tool's existing input size limit before reading into memory
-#[cfg(feature = "object_store_adapter")]
+#[cfg(feature = "cloud_storage")]
 // Declare the constant itself - Purpose: Name the size limit for cloud objects
 pub const LEDGER_STORE_MAXIMUM_OBJECT_BYTES: u64 = crate::input_readers::INPUT_READERS_MAXIMUM_BYTES;
 
