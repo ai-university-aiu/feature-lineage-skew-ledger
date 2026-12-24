@@ -1,8 +1,10 @@
-CONSTITUTION OF THE SIX PRIMITIVES
+CONSTITUTION OF THE PRIMITIVES
 
 Status: Ratified on 2026-12-23 by the Owner, D. R. Dison.
 
-This constitution governs the six repositories under ai-university-aiu on GitHub that hold the six new tools, also called primitives or utilities.
+This constitution governs the family of repositories under ai-university-aiu on GitHub that hold the AIU primitives, also called tools or utilities. A primitive is a small, free, open source tool that does one checking or recording job and does it in a way that can be inspected.
+
+The family began with six founding tools and may grow, but only through The No-Reinvention Commandment and the roster below. The six founding tools are:
 
 • transform-parity-graph
 
@@ -20,9 +22,47 @@ Each repository carries a copy of this constitution at its root.
 
 The organization-wide policies in the AIU (Artificial Intelligence University) organization file apply in addition to this constitution.
 
+THE ROSTER
+
+The roster is the list of tools that belong to the family. A tool is on the roster only after the Owner admits it, by a dated entry in the change log below, under The No-Reinvention Commandment.
+
+• Founding tools: the six listed above, built at version 0.1.0.
+
+• Admitted tools: none yet. Tools that have only been proposed, such as those in the proposals document AIE_tools_proposals.txt, are not part of the family and are not governed as built tools until the Owner admits them.
+
+• When the Owner admits a tool, the change log records its whole-word name, its repository name, and the date, and the roster above is updated in the same change.
+
+THE NO-REINVENTION COMMANDMENT
+
+No tool shall be proposed for building, admitted to the family, or built if a good existing free tool already does the same job.
+
+AIU exists to fill real gaps in Artificial Intelligence Engineering, not to repeat what others have already solved. A real search comes before any proposal, because a proposal made from memory is a guess, and a guess wastes the Owner's build time and misleads readers into thinking a gap exists.
+
+What this means, in plain terms:
+
+• Search first. Before a tool is proposed, at least four differently worded web searches are run for it, and at least three pages are actually opened and read, not only search snippets. The searches and the pages are recorded in a prior-art record.
+
+◦ The prior-art record lives in the proposals document while the tool is only proposed, and moves into the tool's Definition file when the tool is admitted.
+
+• A good existing free tool is one that is open source under a recognised licence, was recently released or changed (the date of its last release or commit is recorded), works without a vendor account, and does substantially the same job.
+
+◦ A tool that is archived, abandoned, commercial, only source-available, or tied to one vendor does not count as a good existing free tool.
+
+◦ A very young project, or one with a single maintainer, still counts as prior art and is named, but the record says so honestly.
+
+• Every proposal ends in one of three verdicts. EXISTS means a good free tool already does the job, so the idea is dropped and the existing tool is named. PARTIAL means something exists but leaves a gap, so the gap is written in one exact sentence and the proposed tool is limited to that gap. NONE FOUND means the searches turned up nothing, so the searches and pages are listed.
+
+• Honest evidence. A claim about an existing tool that was not read on a page is marked UNVERIFIED. A page that failed to load, or a search limit that was reached, is written down. A NONE FOUND verdict reached through thin searching is not accepted, and the search is repeated.
+
+• Where an existing tool already covers most of the job, the proposal puts the choice to the Owner: build the small remaining piece as a thin tool, or offer it to the existing project instead.
+
+• Prior art is checked again when the tool's Specification is written and again before its first release, because this field moves quickly. If a good free tool has appeared in the meantime, the tool is narrowed or withdrawn, and the change is recorded.
+
+• This commandment applies to tools only. It does not stop AIU from writing papers, textbooks, or standards, which are different work.
+
 THE PORTABILITY COMMANDMENT
 
-Every one of the six tools shall work on all major systems: Open Source Software (OSS) running on the user's own machines, Google Cloud Platform (GCP), Amazon Web Services (AWS), and Microsoft Azure.
+Every tool in the family shall work on all major systems: Open Source Software (OSS) running on the user's own machines, Google Cloud Platform (GCP), Amazon Web Services (AWS), and Microsoft Azure.
 
 No tool shall require any single vendor's service in order to function.
 
@@ -72,13 +112,13 @@ Known pressure points to watch from the start.
 
 THE LANGUAGE REACH COMMANDMENT
 
-Every one of the six tools shall be usable from all major industrial programming languages, through one core implementation and language-neutral interfaces, and never through separate rewrites of the tool in each language.
+Every tool in the family shall be usable from all major industrial programming languages, through one core implementation and language-neutral interfaces, and never through separate rewrites of the tool in each language.
 
 What this means, in plain terms:
 
 • There is one core. Each tool has a single reference implementation, and no second, independent copy of its logic is written in another language.
 
-◦ Keeping many near-copies in step is the very mismatch problem that these six tools exist to catch.
+◦ Keeping many near-copies in step is the very mismatch problem that the founding tools exist to catch.
 
 • Tier one is the contract, and it works from any language on the first day.
 
@@ -126,7 +166,7 @@ Decision: the language in which the core is written is Rust.
 
 THE ENGLISH READABLE CODE COMMANDMENT
 
-All code in the six repositories shall follow the coding practice specified in English Readable Code (ERC), as set out in English_Readable_Code_v11.txt.
+All code in every repository of the family shall follow the coding practice specified in English Readable Code (ERC), as set out in English_Readable_Code_v11.txt.
 
 The governing document is always the latest version of that specification. Under the organization's archive rule, only the highest version lives outside the archive folder, and this article follows it from version eleven onward.
 
@@ -152,17 +192,17 @@ What this means, in plain terms:
 
 ◦ Since version ten (and in version eleven), the specification has Rust translation rules for every primitive, composite, and library operation, so the Rust core is fully covered.
 
-• This commandment is stricter than the organization-wide rule that every line of Prolog code carries one plain-English comment above it. That rule is the minimum, and this article adds the required " - Purpose: " clause for the six repositories.
+• This commandment is stricter than the organization-wide rule that every line of Prolog code carries one plain-English comment above it. That rule is the minimum, and this article adds the required " - Purpose: " clause for every repository of the family.
 
 • Compliance is checked at the Refinement gate of each repository, and code that fails the Annotation Verification conditions does not pass the gate.
 
 THE DOCUMENTATION-FIRST COMMANDMENT
 
-No GitHub repository for any of the six primitives shall be created until its documentation exists locally.
+No GitHub repository for any tool in the family shall be created until its documentation exists locally.
 
-Before the six GitHub repositories are created, a local directory shall be created for each of the six tools, named for its repository (transform_parity_graph, feature_lineage_skew_ledger, artifact_boundary_map, skew_guard_graph, canonical_transform_atlas, and operation_fingerprint).
+Before the GitHub repository of a tool is created, a local directory shall be created for that tool, named for its repository. For the six founding tools these directories are transform_parity_graph, feature_lineage_skew_ledger, artifact_boundary_map, skew_guard_graph, canonical_transform_atlas, and operation_fingerprint.
 
-Inside each of the six directories, seven files shall be created, one for each phase of the DSPARCD method (Definition, Specification, Pseudocode, Architecture, Refinement, Completion, and Demonstration), named exactly:
+Inside each such directory, seven files shall be created, one for each phase of the DSPARCD method (Definition, Specification, Pseudocode, Architecture, Refinement, Completion, and Demonstration), named exactly:
 
 • 1_Definition_v1.txt
 
@@ -180,7 +220,7 @@ Inside each of the six directories, seven files shall be created, one for each p
 
 What this means, in plain terms:
 
-• That is six directories and forty-two files in all, and every one of the forty-two exists before the first repository is created.
+• For the six founding tools that was six directories and forty-two files in all. For a tool admitted later it is one directory and seven files, and all seven exist before that tool's repository is created.
 
 • The numeral in each file name is the phase order, and the suffix is the version. Under the organization's archive rule, a new version is made as a new file (for example 2_Specification_v2.txt), and the superseded version moves into an archive folder in the same change.
 
@@ -210,13 +250,13 @@ What this means, in plain terms:
 
 • When a commandment is added, removed, or re-ordered, no reference elsewhere needs to change, which is the purpose of this commandment.
 
-• This commandment applies the organization-wide rule of names, not numbers, to this constitution and to the six repositories.
+• This commandment applies the organization-wide rule of names, not numbers, to this constitution and to every repository of the family.
 
 THE SCIENTIFIC PAPER COMMANDMENT
 
 Each primitive, tool, and utility in this build shall have its own scientific paper written about it that announces it to the world.
 
-There are six tools, so there are six papers, one per tool, and no paper covers two tools. A tool is not considered announced until its paper exists.
+Every tool has exactly one paper, so the number of papers always equals the number of tools built (six at the founding), and no paper covers two tools. A tool is not considered announced until its paper exists.
 
 What this means, in plain terms:
 
@@ -240,19 +280,19 @@ RATIFIED DECISIONS
 
 These decisions were made by the Owner on 2026-12-23, before the build begins.
 
-• Documentation file names and place: the seven DSPARCD files named in The Documentation-First Commandment live in the docs folder of each repository. This overrides the organization's rule of six documentation files named for the repository, for these six tools only.
+• Documentation file names and place: the seven DSPARCD files named in The Documentation-First Commandment live in the docs folder of each repository. This overrides the organization's rule of six documentation files named for the repository, for the tools of this family only.
 
-• License: the code in all six repositories is licensed under Apache-2.0, chosen for wide adoption. The papers keep the copyright block that the organization-wide policies require.
+• License: the code in every repository of the family is licensed under Apache-2.0, chosen for wide adoption. The papers keep the copyright block that the organization-wide policies require.
 
 • Front page file: each repository carries a README.md with full markdown formatting, in the style of the other ai-university-aiu repositories. This is the one exception to the plain text rule for the Owner's files, and it applies to the README.md files only. Every other file stays plain text.
 
-• Independence: the six tools are fully independent. Each repository stands alone, with no shared library between them, and any common idea is written separately in each repository.
+• Independence: all tools in the family are fully independent. Each repository stands alone, with no shared library between them, and any common idea is written separately in each repository.
 
 • Version numbers: semantic versioning, starting at 0.1.0 for each tool. Version 1.0.0 is released only when a tool's interface is stable.
 
 • Paper venue: each paper is published as an arXiv preprint and on the ai-university-aiu site.
 
-• Build order: the Specification files show that the six tools have no hard dependencies and are linked only by optional file formats, so the order below was adopted by the Owner on 2026-12-23. The first tool built sets the pattern that the others copy, because the tools share no library.
+• Build order for the six founding tools: the Specification files show that they have no hard dependencies and are linked only by optional file formats, so the order below was adopted by the Owner on 2026-12-23. The first tool built sets the pattern that the others copy, because the tools share no library.
 
 ◦ operation-fingerprint first, because it is the only tool whose output the others can optionally use, and because it sets the pattern.
 
@@ -270,7 +310,7 @@ These decisions were made by the Owner on 2026-12-23, before the build begins.
 
 THE WHOLE-WORD COMMANDMENT
 
-Every name in the six repositories shall be built from whole English words, never from abbreviations.
+Every name in every repository of the family shall be built from whole English words, never from abbreviations.
 
 A name that stands for a short form, such as tpg for transform parity graph, tells a newcomer nothing and has to be memorized. A whole-word name explains itself.
 
@@ -290,19 +330,19 @@ What this means, in plain terms:
 
 • A branded acronym may appear in prose where it is the recognized name, but it is never used as a code identifier, and it is spelled out in full the first time it is used in a document.
 
-• This commandment applies the organization-wide whole-word naming rule to the six repositories, and where the two differ, the stricter one governs.
+• This commandment applies the organization-wide whole-word naming rule to every repository of the family, and where the two differ, the stricter one governs.
 
 THE FOUNDER'S-NAME-AND-LINK COMMANDMENT
 
-Every public GitHub entry for the six tools shall be marked with the Founder's name and link, in exactly this form:
+Every public GitHub entry for every tool in the family shall be marked with the Founder's name and link, in exactly this form:
 
 Founder: D. R. Dison (https://www.linkedin.com/in/d-r-dison)
 
-A reader who finds any of the six tools should be able to see at once who founded it and where to find the Founder, without searching.
+A reader who finds any tool in the family should be able to see at once who founded it and where to find the Founder, without searching.
 
 What this means, in plain terms:
 
-• The line appears word for word, with no change to the spelling, spacing, or link, on every public GitHub entry for the six tools. A public entry is anything a visitor can see on GitHub, including the repository front page file (README.md), the repository description shown beside the code, and the notes of every release.
+• The line appears word for word, with no change to the spelling, spacing, or link, on every public GitHub entry for every tool in the family. A public entry is anything a visitor can see on GitHub, including the repository front page file (README.md), the repository description shown beside the code, and the notes of every release.
 
 • In README.md the line sits near the top, under the title, where a visitor sees it first.
 
@@ -312,11 +352,11 @@ What this means, in plain terms:
 
 • The line names the Founder and links to the Founder's LinkedIn page. It is not a list of the Founder's published works, which the organization-wide policies keep in one place only, and it is not the author line that every paper carries.
 
-• This commandment governs the six repositories of this constitution. It does not by itself change any other ai-university-aiu repository.
+• This commandment governs the repositories of this constitution. It does not by itself change any other ai-university-aiu repository.
 
 THE AUTO-FIX-ALL COMMANDMENT
 
-When work on any of the six tools turns up a defect, an inconsistency, a failing check, or a loose end that belongs to that work, all of it is fixed, and not only the one item that was first noticed.
+When work on any tool in the family turns up a defect, an inconsistency, a failing check, or a loose end that belongs to that work, all of it is fixed, and not only the one item that was first noticed.
 
 Fixing is automatic. It does not wait for a separate request, because a known flaw left in place is a flaw the reader of the tool will meet later.
 
@@ -332,23 +372,25 @@ What this means, in plain terms:
 
 • A fix never hides a problem. If something cannot be fixed within the work at hand, it is not dropped silently. It is named in the Completion document as not fixed, with the reason.
 
-• A fix stays inside its own tool. It never reaches into another tool, because the six tools are independent.
+• A fix stays inside its own tool. It never reaches into another tool, because the tools are independent.
 
 • This commandment covers repairing defects only. It does not by itself permit anything that the other commandments or the organization-wide policies reserve for the Owner, such as publishing releases, changing account or security settings, deleting repositories, or sending messages on the Owner's behalf. Those still need the Owner's explicit word.
 
 THE AUTO-BUILD-ALL COMMANDMENT
 
-When a piece of building work is asked for on one of the six tools, and the same piece of work applies to the other tools, it is built for all six, and not only for the first one.
+When a piece of building work is asked for on one of the built tools, and the same piece of work applies to the other built tools, it is built for all of them, and not only for the first one.
 
-Building for all six is automatic. It does not wait for a separate request for each tool, because the six tools are meant to be announced, released, and used as one family of independent tools, and a family that is only partly built misleads its readers.
+Building for all is automatic. It does not wait for a separate request for each tool, because the tools are meant to be announced, released, and used as one family of independent tools, and a family that is only partly built misleads its readers.
 
 What this means, in plain terms:
 
-• A request to build, write, or add something for the tools means all six tools, unless the Owner names fewer. This covers code, tests, documents, papers, and repository files.
+• A request to build, write, or add something for the tools means every built tool on the roster, unless the Owner names fewer. This covers code, tests, documents, papers, and repository files.
 
 • The tools are built in the adopted build order when the work must be done one tool after another, and at the same time when the tools are independent, which they are, because no tool shares code with another.
 
 • Every tool receives the same standard of work. Each is built under the same rules of this constitution, including The English Readable Code Commandment, The Documentation-First Commandment, The Scientific Paper Commandment, and The Auto-Fix-All Commandment, and a tool is not called built until its tests pass and its documents tell the truth about it.
+
+• Tools that are only proposed, or admitted but not yet built, are not covered by this commandment. Building them is a separate decision by the Owner, and a shared piece of work is applied to the built tools in whatever number they are, with the report naming each tool that is done.
 
 • No tool is built by copying code from another tool. Each tool stays fully independent, as the ratified decisions require.
 
@@ -388,6 +430,8 @@ Approval requires the Owner.
 
 CHANGE LOG
 
+• 2026-12-23: The Roster and The No-Reinvention Commandment added at the Owner's instruction, D. R. Dison, who said that the lack of an existing tool for a problem is central to the process and that AIU does not re-invent the wheel. The wording of the other commandments was generalised from the six founding tools to the family of tools, so that further tools can be admitted. No admitted tools yet.
+
 • 2026-12-23: The Status Update Commandment added at the Owner's instruction, D. R. Dison. Long jobs report estimated percent complete and estimated HH:MM:SS to complete every 10 minutes.
 
 • 2026-12-23: The Auto-Build-All Commandment added at the Owner's instruction, D. R. Dison. Building work that applies to the six tools is built for all six, without waiting to be asked for each.
@@ -424,4 +468,4 @@ CHANGE LOG
 
 • 2026-12-23: This file is named CONSTITUTION.md, in respect of the README.md convention, but its content stays in plain text, with no Markdown formatting characters, in keeping with the plain-text rule. Approved by the Owner, D. R. Dison.
 
-END OF CONSTITUTION OF THE SIX PRIMITIVES
+END OF CONSTITUTION OF THE PRIMITIVES
